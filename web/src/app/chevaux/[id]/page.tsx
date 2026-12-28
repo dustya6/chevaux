@@ -1,4 +1,7 @@
 import Link from "next/link";
+
+import { AvatarCheval } from "@/components/avatar-cheval";
+import { MeteoIcon, type Temps } from "@/components/pictos";
 import { notFound } from "next/navigation";
 
 import {
@@ -19,6 +22,12 @@ import {
 } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
+
+function tempsDeLaTranche(tranche: string): Temps {
+  if (tranche === "froid") return "neige";
+  if (tranche === "chaud") return "soleil";
+  return "nuage";
+}
 
 function decodeId(raw: string): string {
   try {
@@ -75,18 +84,21 @@ export default async function ChevalPage({ params }: { params: Promise<{ id: str
   return (
     <div className="shell">
       <div className="page-head">
-        <div>
-          <p className="eyebrow">Fiche cheval</p>
-          <div className="horse-title">
-            <h1 style={{ margin: 0 }}>{cheval.nom}</h1>
-            {cheval.sexe ? <span className="badge">{cheval.sexe}</span> : null}
-            {cheval.race ? <span className="badge blue">{cheval.race}</span> : null}
+        <div className="fiche-cheval-titre">
+          <AvatarCheval nom={cheval.nom} taille={56} />
+          <div>
+            <p className="eyebrow">Fiche cheval</p>
+            <div className="horse-title">
+              <h1 style={{ margin: 0 }}>{cheval.nom}</h1>
+              {cheval.sexe ? <span className="badge">{cheval.sexe}</span> : null}
+              {cheval.race ? <span className="badge blue">{cheval.race}</span> : null}
+            </div>
+            <p className="muted small">
+              {cheval.pere ? `Père : ${cheval.pere}` : "Père inconnu"} ·{" "}
+              {cheval.mere ? `Mère : ${cheval.mere}` : "Mère inconnue"}
+              {cheval.robe ? ` · Robe : ${cheval.robe.toLowerCase()}` : ""}
+            </p>
           </div>
-          <p className="muted small">
-            {cheval.pere ? `Père : ${cheval.pere}` : "Père inconnu"} ·{" "}
-            {cheval.mere ? `Mère : ${cheval.mere}` : "Mère inconnue"}
-            {cheval.robe ? ` · Robe : ${cheval.robe.toLowerCase()}` : ""}
-          </p>
         </div>
       </div>
 
@@ -148,7 +160,16 @@ export default async function ChevalPage({ params }: { params: Promise<{ id: str
                 <tbody>
                   {affinite.map((ligne) => (
                     <tr key={ligne.tranche}>
-                      <td>{formatTranche(ligne.tranche)}</td>
+                      <td>
+                        <span className="tranche-icone">
+                          <MeteoIcon
+                            temps={tempsDeLaTranche(ligne.tranche)}
+                            taille={20}
+                            className="meteo-icone"
+                          />
+                          {formatTranche(ligne.tranche)}
+                        </span>
+                      </td>
                       <td className="num">{ligne.courses}</td>
                       <td className="num">{ligne.victoires}</td>
                       <td className="num">{ligne.places}</td>

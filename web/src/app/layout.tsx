@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+
+import { FerACheval } from "@/components/pictos";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -15,7 +17,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <header className="site-header">
           <div className="shell inner">
             <Link href="/" className="brand">
-              <span className="mark">◆</span>
+              <span className="mark">
+                <FerACheval taille={20} />
+              </span>
               <span>Chevaux</span>
               <span className="tag">analyse hippique</span>
             </Link>

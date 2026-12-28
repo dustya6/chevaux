@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { AvatarCheval } from "@/components/avatar-cheval";
+import { FerACheval, MeteoIcon } from "@/components/pictos";
+
 import {
   formatCelsius,
   formatDate,
@@ -89,6 +92,12 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
           </div>
         </div>
         <span className="meteo">
+          <MeteoIcon
+            nebulosite={course.meteo_nebulosite}
+            precipitations={meteo?.precipitations_jour_mm ?? null}
+            taille={24}
+            className="meteo-icone"
+          />
           <strong>{course.meteo_temperature_c ?? "—"} °C</strong>
           {formatMeteo(null, course.meteo_vent_kmh, course.meteo_direction_vent, course.meteo_nebulosite)}
         </span>
@@ -112,7 +121,15 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
 
       {meteo && (meteo.temperature_c !== null || meteo.precipitations_7j_mm !== null) ? (
         <div className="card" style={{ marginBottom: 20 }}>
-          <h3>Météo et état du sol</h3>
+          <div className="meteo-avec-icone" style={{ marginBottom: 10 }}>
+            <MeteoIcon
+              nebulosite={course.meteo_nebulosite}
+              precipitations={meteo.precipitations_jour_mm}
+              taille={26}
+              className="meteo-icone"
+            />
+            <h3 style={{ margin: 0 }}>Météo et état du sol</h3>
+          </div>
           <div className="stats">
             <div className="stat">
               <div className="value">{formatCelsius(meteo.temperature_c)}</div>
@@ -177,11 +194,16 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
                     <td className="num">{ligne.rang}</td>
                     <td className="num">{ligne.num_pmu}</td>
                     <td>
-                      {ligne.nom ?? "—"}
-                      <div className="small muted">
-                        {ligne.driver ?? "—"} ·{" "}
-                        {ligne.deferre ? formatDeferre(ligne.deferre) : "sans déferrage"}
-                      </div>
+                      <span className="nom-avec-avatar">
+                        <AvatarCheval nom={ligne.nom ?? String(ligne.num_pmu)} taille={28} />
+                        <span>
+                          {ligne.nom ?? "—"}
+                          <span className="small muted" style={{ display: "block" }}>
+                            {ligne.driver ?? "—"} ·{" "}
+                            {ligne.deferre ? formatDeferre(ligne.deferre) : "sans déferrage"}
+                          </span>
+                        </span>
+                      </span>
                     </td>
                     <td className="num">
                       <span className="proba-cell">
@@ -245,20 +267,32 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
                 <tr key={partant.num_pmu}>
                   <td className="num">{partant.num_pmu}</td>
                   <td>
-                    {partant.cheval_id ? (
-                      <Link href={`/chevaux/${encodeURIComponent(partant.cheval_id)}`}>
-                        {partant.nom}
-                      </Link>
-                    ) : (
-                      partant.nom
-                    )}
-                    <div className="small muted mono">{partant.race ?? ""}</div>
+                    <span className="nom-avec-avatar">
+                      <AvatarCheval nom={partant.nom} taille={26} />
+                      <span>
+                        {partant.cheval_id ? (
+                          <Link href={`/chevaux/${encodeURIComponent(partant.cheval_id)}`}>
+                            {partant.nom}
+                          </Link>
+                        ) : (
+                          partant.nom
+                        )}
+                        <span className="small muted mono" style={{ display: "block" }}>
+                          {partant.race ?? ""}
+                        </span>
+                      </span>
+                    </span>
                   </td>
                   <td className="num">{partant.age ?? "—"}</td>
                   <td>{partant.driver ?? "—"}</td>
                   <td>{partant.entraineur ?? "—"}</td>
                   <td className="mono small">{partant.musique ?? "—"}</td>
-                  <td className="small">{formatDeferre(partant.deferre)}</td>
+                  <td className="small">
+                    <span className={`deferrage-cell ${partant.deferre ? "actif" : "inactif"}`}>
+                      <FerACheval taille={15} plein={Boolean(partant.deferre)} />
+                      {formatDeferre(partant.deferre)}
+                    </span>
+                  </td>
                   <td className="num">{formatOdds(partant.cote_direct)}</td>
                   <td className="num">{formatReduction(partant.reduction_km_ms)}</td>
                   <td className="num">

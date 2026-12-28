@@ -1,5 +1,8 @@
 import Link from "next/link";
 
+import { AvatarCheval } from "@/components/avatar-cheval";
+import { MeteoIcon } from "@/components/pictos";
+
 import {
   formatDistance,
   formatEuros,
@@ -196,14 +199,17 @@ export default async function HomePage({
             {favoris.map((ligne) => (
               <Link key={ligne.course_id} href={`/courses/${ligne.course_id}`} className="course-link">
                 <span className="course-time">{formatTime(ligne.heure_depart)}</span>
-                <span>
-                  <span className="course-name">
-                    C{ligne.num_course} · {ligne.libelle}
-                  </span>
-                  <br />
-                  <span className="small muted">
-                    Favori : {ligne.num_pmu} {ligne.nom ?? "—"} · {ligne.driver ?? "—"} · cote{" "}
-                    {formatOdds(ligne.cote)}
+                <span className="nom-avec-avatar">
+                  <AvatarCheval nom={ligne.nom ?? String(ligne.num_pmu)} taille={32} />
+                  <span>
+                    <span className="course-name">
+                      C{ligne.num_course} · {ligne.libelle}
+                    </span>
+                    <br />
+                    <span className="small muted">
+                      Favori : {ligne.num_pmu} {ligne.nom ?? "—"} · {ligne.driver ?? "—"} · cote{" "}
+                      {formatOdds(ligne.cote)}
+                    </span>
                   </span>
                 </span>
                 <span className="course-meta">
@@ -243,7 +249,12 @@ export default async function HomePage({
                           </Link>
                         </td>
                         <td className="num">{ligne.num_pmu}</td>
-                        <td>{ligne.nom ?? "—"}</td>
+                        <td>
+                          <span className="nom-avec-avatar">
+                            <AvatarCheval nom={ligne.nom ?? String(ligne.num_pmu)} taille={24} />
+                            <span>{ligne.nom ?? "—"}</span>
+                          </span>
+                        </td>
                         <td className="num">{formatProbability(ligne.probabilite)}</td>
                         <td className="num">{formatProbability(ligne.proba_marche)}</td>
                         <td className="num">
@@ -269,6 +280,11 @@ export default async function HomePage({
                 <span className="name">{reunion.hippodrome}</span>
                 <span className="meta">{first.nature === "NOCTURNE" ? "Nocturne" : ""}</span>
                 <span className="meteo">
+                  <MeteoIcon
+                    nebulosite={first.meteo_nebulosite}
+                    taille={22}
+                    className="meteo-icone"
+                  />
                   <strong>{first.meteo_temperature_c ?? "—"} °C</strong>
                   {formatMeteo(null, first.meteo_vent_kmh, first.meteo_direction_vent, first.meteo_nebulosite)}
                 </span>

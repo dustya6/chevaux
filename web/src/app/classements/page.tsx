@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { AvatarCheval } from "@/components/avatar-cheval";
+
 import { formatDeferre } from "@/lib/format";
 import {
   deferrageStats,
@@ -40,11 +42,14 @@ function PerformerTable({
           {rows.map((row, index) => (
             <tr key={`${row.label}-${index}`}>
               <td>
-                {linkToCheval && row.label_id ? (
-                  <Link href={`/chevaux/${encodeURIComponent(row.label_id)}`}>{row.label}</Link>
-                ) : (
-                  row.label
-                )}
+                <span className="nom-avec-avatar">
+                  {row.label_id ? <AvatarCheval nom={row.label} taille={24} /> : null}
+                  {linkToCheval && row.label_id ? (
+                    <Link href={`/chevaux/${encodeURIComponent(row.label_id)}`}>{row.label}</Link>
+                  ) : (
+                    <span>{row.label}</span>
+                  )}
+                </span>
               </td>
               <td className="num">{row.departs}</td>
               <td className="num">{row.victoires}</td>
