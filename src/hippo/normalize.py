@@ -97,6 +97,8 @@ def reunion_row(day: date, reunion: dict[str, Any]) -> dict[str, Any] | None:
         return None
     hippodrome = hippodrome_row(reunion)
     specialites = reunion.get("specialites")
+    meteo = reunion.get("meteo")
+    meteo = meteo if isinstance(meteo, dict) else {}
     return {
         "date_course": day,
         "num_officiel": num_officiel,
@@ -110,6 +112,12 @@ def reunion_row(day: date, reunion: dict[str, Any]) -> dict[str, Any] | None:
             if isinstance(specialites, list)
             else None
         ),
+        "meteo_temperature_c": _as_int(meteo.get("temperature")),
+        "meteo_vent_kmh": _as_int(meteo.get("forceVent")),
+        "meteo_direction_vent": _as_text(meteo.get("directionVent")),
+        "meteo_nebulosite_code": _as_text(meteo.get("nebulositeCode")),
+        "meteo_nebulosite": _as_text(meteo.get("nebulositeLibelleCourt")),
+        "meteo_prevision_at": datetime_from_ms(meteo.get("datePrevision")),
     }
 
 
@@ -137,6 +145,7 @@ def course_row(day: date, reunion: dict[str, Any], course: dict[str, Any]) -> di
         "heure_depart": datetime_from_ms(course.get("heureDepart")),
         "nb_declares_partants": _as_int(course.get("nombreDeclaresPartants")),
         "statut": _as_text(course.get("statut")),
+        "conditions": _as_text(course.get("conditions")),
         "arrivee_definitive": arrivee_definitive,
         "ordre_arrivee": course.get("ordreArrivee") if arrivee_definitive else None,
     }

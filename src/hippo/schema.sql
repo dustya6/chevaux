@@ -13,6 +13,12 @@ create table if not exists reunions (
     audience text,
     statut text,
     specialites text[],
+    meteo_temperature_c smallint,
+    meteo_vent_kmh smallint,
+    meteo_direction_vent text,
+    meteo_nebulosite_code text,
+    meteo_nebulosite text,
+    meteo_prevision_at timestamptz,
     primary key (date_course, num_officiel)
 );
 
@@ -31,6 +37,7 @@ create table if not exists courses (
     heure_depart timestamptz,
     nb_declares_partants smallint,
     statut text,
+    conditions text,
     arrivee_definitive boolean not null default false,
     ordre_arrivee jsonb,
     updated_at timestamptz not null default now(),

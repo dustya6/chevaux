@@ -76,6 +76,33 @@ def test_reunion_row_is_french(programme_payload) -> None:
     assert row["num_officiel"] >= 1
 
 
+def test_reunion_row_captures_meteo(programme_payload) -> None:
+    row = reunion_row(date(2026, 6, 2), programme_payload["reunions"][0])
+    assert row is not None
+    assert row["meteo_temperature_c"] == 19
+    assert row["meteo_vent_kmh"] == 31
+    assert row["meteo_direction_vent"] == "O"
+    assert row["meteo_nebulosite"] == "Très Nuageux"
+    assert row["meteo_prevision_at"] is not None
+
+
+def test_reunion_row_without_meteo() -> None:
+    reunion = {"numOfficiel": 1, "hippodrome": {"code": "VIN", "libelleCourt": "VINCENNES"}}
+    row = reunion_row(date(2026, 1, 1), reunion)
+    assert row is not None
+    assert row["meteo_temperature_c"] is None
+    assert row["meteo_nebulosite"] is None
+    assert row["meteo_prevision_at"] is None
+
+
+def test_course_row_captures_conditions(programme_payload) -> None:
+    reunion = programme_payload["reunions"][0]
+    row = course_row(date(2026, 6, 2), reunion, reunion["courses"][0])
+    assert row is not None
+    assert row["conditions"]
+    assert "Monté" in row["conditions"]
+
+
 def test_course_row(programme_payload) -> None:
     reunion = programme_payload["reunions"][0]
     row = course_row(date(2026, 6, 2), reunion, reunion["courses"][0])

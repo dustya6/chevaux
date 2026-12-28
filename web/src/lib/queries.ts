@@ -1,0 +1,324 @@
+import { query } from "./db";
+
+export type CourseRow = {
+  id: number;
+  date_course: string;
+  num_reunion: number;
+  num_course: number;
+  hippodrome_code: string | null;
+  libelle: string;
+  discipline: string | null;
+  specialite: string | null;
+  distance_m: number | null;
+  allocation_eur: number | null;
+  heure_depart: string | null;
+  nb_declares_partants: number | null;
+  statut: string | null;
+  conditions: string | null;
+  arrivee_definitive: boolean;
+  ordre_arrivee: number[][] | null;
+  pays: string | null;
+  nature: string | null;
+  meteo_temperature_c: number | null;
+  meteo_vent_kmh: number | null;
+  meteo_direction_vent: string | null;
+  meteo_nebulosite: string | null;
+};
+
+export type PartantRow = {
+  num_pmu: number;
+  nom: string;
+  cheval_id: string | null;
+  age: number | null;
+  sexe: string | null;
+  race: string | null;
+  driver: string | null;
+  entraineur: string | null;
+  deferre: string | null;
+  oeilleres: string | null;
+  musique: string | null;
+  nb_courses: number | null;
+  nb_victoires: number | null;
+  nb_places: number | null;
+  gains_eur: number | null;
+  place: number | null;
+  statut: string | null;
+  cote_direct: number | null;
+  reduction_km_ms: number | null;
+  temps_obtenu_ms: number | null;
+};
+
+export type ChevalRow = {
+  id_cheval: string;
+  nom: string;
+  pere: string | null;
+  mere: string | null;
+  race: string | null;
+  sexe: string | null;
+  robe: string | null;
+};
+
+export type ChevalStats = {
+  departs: number;
+  victoires: number;
+  podium: number;
+  depuis: string | null;
+  jusqu_a: string | null;
+};
+
+export type ChevalCourse = {
+  course_id: number;
+  date_course: string;
+  hippodrome_code: string | null;
+  libelle: string;
+  specialite: string | null;
+  distance_m: number | null;
+  place: number | null;
+  reduction_km_ms: number | null;
+  driver: string | null;
+  cote_direct: number | null;
+  deferre: string | null;
+  statut: string | null;
+};
+
+export type ChevalPerformance = {
+  date_course: string;
+  hippodrome: string | null;
+  nom_prix: string | null;
+  discipline: string | null;
+  place: number | null;
+  reduction_km_ms: number | null;
+  distance_m: number | null;
+  jockey: string | null;
+  statut_arrivee: string | null;
+};
+
+export type SearchHit = {
+  id_cheval: string;
+  nom: string;
+  race: string | null;
+  sexe: string | null;
+};
+
+export type BaseInfo = {
+  courses: number;
+  chevaux: number;
+  partants: number;
+  performances: number;
+  maj: string | null;
+};
+
+export type PerformerRow = {
+  label: string;
+  label_id: string | null;
+  departs: number;
+  victoires: number;
+  places: number;
+  taux: number;
+};
+
+export type DeferrageRow = {
+  deferre: string | null;
+  departs: number;
+  victoires: number;
+  taux: number;
+};
+
+const COURSE_COLUMNS = `
+  c.id,
+  to_char(c.date_course, 'YYYY-MM-DD') as date_course,
+  c.num_reunion,
+  c.num_course,
+  c.hippodrome_code,
+  c.libelle,
+  c.discipline,
+  c.specialite,
+  c.distance_m,
+  c.allocation_eur::float8 as allocation_eur,
+  c.heure_depart,
+  c.nb_declares_partants,
+  c.statut,
+  c.conditions,
+  c.arrivee_definitive,
+  c.ordre_arrivee,
+  c.pays,
+  c.nature,
+  c.meteo_temperature_c,
+  c.meteo_vent_kmh,
+  c.meteo_direction_vent,
+  c.meteo_nebulosite
+`;
+
+export async function listDates(limit = 60): Promise<string[]> {
+  const rows = await query<{ day: string }>(
+    `select to_char(date_course, 'YYYY-MM-DD') as day
+     from courses
+     group by date_course
+     order by date_course desc
+     limit $1`,
+    [limit],
+  );
+  return rows.map((row) => row.day);
+}
+
+export async function latestDate(): Promise<string | null> {
+  const rows = await query<{ day: string | null }>(
+    `select to_char(max(date_course), 'YYYY-MM-DD') as day from courses`,
+  );
+  return rows[0]?.day ?? null;
+}
+
+export async function coursesForDate(day: string): Promise<CourseRow[]> {
+  return query<CourseRow>(
+    `select ${COURSE_COLUMNS} from v_courses c where c.date_course = $1::date
+     order by c.num_reunion, c.num_course`,
+    [day],
+  );
+}
+
+export async function courseById(id: number): Promise<CourseRow | null> {
+  const rows = await query<CourseRow>(
+    `select ${COURSE_COLUMNS} from v_courses c where c.id = $1`,
+    [id],
+  );
+  return rows[0] ?? null;
+}
+
+export async function partantsForCourse(courseId: number): Promise<PartantRow[]> {
+  return query<PartantRow>(
+    `select num_pmu, nom, cheval_id, age, sexe, race, driver, entraineur, deferre,
+            oeilleres, musique, nb_courses, nb_victoires, nb_places,
+            (gains_carriere_centimes::float8 / 100) as gains_eur,
+            place, statut, cote_direct::float8 as cote_direct,
+            reduction_km_ms, temps_obtenu_ms
+     from partants
+     where course_id = $1
+     order by place nulls last, cote_direct nulls last, num_pmu`,
+    [courseId],
+  );
+}
+
+export async function chevalById(idCheval: string): Promise<ChevalRow | null> {
+  const rows = await query<ChevalRow>(
+    `select id_cheval, nom, pere, mere, race, sexe, robe from chevaux where id_cheval = $1`,
+    [idCheval],
+  );
+  return rows[0] ?? null;
+}
+
+export async function chevalStats(idCheval: string): Promise<ChevalStats> {
+  const rows = await query<ChevalStats>(
+    `select count(*)::int as departs,
+            count(*) filter (where p.place = 1)::int as victoires,
+            count(*) filter (where p.place is not null and p.place <= 3)::int as podium,
+            to_char(min(c.date_course), 'YYYY-MM-DD') as depuis,
+            to_char(max(c.date_course), 'YYYY-MM-DD') as jusqu_a
+     from partants p
+     join courses c on c.id = p.course_id
+     where p.cheval_id = $1 and p.statut = 'PARTANT'`,
+    [idCheval],
+  );
+  return rows[0] ?? { departs: 0, victoires: 0, podium: 0, depuis: null, jusqu_a: null };
+}
+
+export async function chevalCourses(idCheval: string, limit = 50): Promise<ChevalCourse[]> {
+  return query<ChevalCourse>(
+    `select c.id as course_id,
+            to_char(c.date_course, 'YYYY-MM-DD') as date_course,
+            c.hippodrome_code, c.libelle, c.specialite, c.distance_m,
+            p.place, p.reduction_km_ms, p.driver,
+            p.cote_direct::float8 as cote_direct, p.deferre, p.statut
+     from partants p
+     join courses c on c.id = p.course_id
+     where p.cheval_id = $1
+     order by c.date_course desc, c.num_course desc
+     limit $2`,
+    [idCheval, limit],
+  );
+}
+
+export async function chevalPerformances(
+  idCheval: string,
+  nom: string,
+  limit = 25,
+): Promise<ChevalPerformance[]> {
+  return query<ChevalPerformance>(
+    `select to_char(date_course, 'YYYY-MM-DD') as date_course, hippodrome, nom_prix,
+            discipline, place, reduction_km_ms, distance_m, jockey, statut_arrivee
+     from performances
+     where cheval_id = $1 or nom_cheval = $2
+     order by date_course desc
+     limit $3`,
+    [idCheval, nom, limit],
+  );
+}
+
+export async function searchChevaux(term: string): Promise<SearchHit[]> {
+  return query<SearchHit>(
+    `select id_cheval, nom, race, sexe
+     from chevaux
+     where nom ilike $1
+     order by nom
+     limit 40`,
+    [`%${term}%`],
+  );
+}
+
+export async function baseInfo(): Promise<BaseInfo> {
+  const rows = await query<BaseInfo>(
+    `select (select count(*)::int from courses) as courses,
+            (select count(*)::int from chevaux) as chevaux,
+            (select count(*)::int from partants) as partants,
+            (select count(*)::int from performances) as performances,
+            (select to_char(max(updated_at), 'YYYY-MM-DD HH24:MI') from courses) as maj`,
+  );
+  return rows[0] ?? { courses: 0, chevaux: 0, partants: 0, performances: 0, maj: null };
+}
+
+export async function topChevaux(minDeparts: number, limit = 15): Promise<PerformerRow[]> {
+  return query<PerformerRow>(
+    `select nom as label, cheval_id as label_id,
+            departs::int as departs, victoires::int as victoires,
+            places::int as places, taux_victoire_pct::float8 as taux
+     from v_stats_chevaux
+     where departs >= $1
+     order by victoires desc, taux_victoire_pct desc
+     limit $2`,
+    [minDeparts, limit],
+  );
+}
+
+export async function topDrivers(minDeparts: number, limit = 15): Promise<PerformerRow[]> {
+  return query<PerformerRow>(
+    `select driver as label, null as label_id,
+            departs::int as departs, victoires::int as victoires,
+            places::int as places, taux_victoire_pct::float8 as taux
+     from v_stats_drivers
+     where departs >= $1
+     order by taux_victoire_pct desc, victoires desc
+     limit $2`,
+    [minDeparts, limit],
+  );
+}
+
+export async function topEntraineurs(minDeparts: number, limit = 15): Promise<PerformerRow[]> {
+  return query<PerformerRow>(
+    `select entraineur as label, null as label_id,
+            departs::int as departs, victoires::int as victoires,
+            places::int as places, taux_victoire_pct::float8 as taux
+     from v_stats_entraineurs
+     where departs >= $1
+     order by taux_victoire_pct desc, victoires desc
+     limit $2`,
+    [minDeparts, limit],
+  );
+}
+
+export async function deferrageStats(): Promise<DeferrageRow[]> {
+  return query<DeferrageRow>(
+    `select deferre, departs::int as departs, victoires::int as victoires,
+            taux_victoire_pct::float8 as taux
+     from v_stats_deferrage
+     order by departs desc`,
+  );
+}

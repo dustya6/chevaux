@@ -104,10 +104,37 @@ Vues : `v_courses`, `v_trot_france`, `v_partants_courses`, `v_stats_chevaux`,
 - **Arrivées avec dead heats.** `ordre_arrivee` est conservé en JSONB pour préserver les
   ex æquo ; `partants.place` reste la source fiable au niveau du cheval.
 
+## Interface web
+
+L'interface se trouve dans `web/` (Next.js 16, App Router, TypeScript). Elle lit la même base
+PostgreSQL que le collecteur : le Python collecte, le web affiche.
+
+```bash
+cd web
+npm install
+export DATABASE_URL=postgresql://postgres:postgres@localhost:5432/hippo
+npm run dev          # developpement sur http://localhost:3000
+npm run build && npm start
+```
+
+| Page | Contenu |
+|---|---|
+| `/` | courses du jour par réunion, météo de chaque hippodrome, arrivées, choix de la date |
+| `/courses/[id]` | partants, cotes, déferrage, réductions kilométriques, arrivée officielle, conditions |
+| `/chevaux/[id]` | identité, statistiques, courses collectées et historique élargi fourni par le PMU |
+| `/recherche?q=` | recherche d'un cheval par son nom |
+| `/classements` | chevaux, drivers et entraîneurs les plus performants, impact du déferrage |
+| `/admin` | emplacement de la future console d'administration |
+
+Toutes les pages sont rendues à la demande (`force-dynamic`) : le build ne nécessite pas de base
+de données, ce qui permet à la CI de vérifier l'application sans infrastructure.
+
+
 ## Tests
 
 ```bash
-python -m pytest
+python -m pytest          # collecte et schéma
+cd web && npm run build   # interface
 ```
 
 Les tests de bout en bout ont besoin d'un PostgreSQL. Ils utilisent `HIPPO_TEST_DSN` si
@@ -126,7 +153,11 @@ courses avec arrivée définitive=48
 
 ## Suite
 
-1. API de lecture et interface web (courses du jour, fiche course, fiche cheval, recherche, comparateur).
-2. Console d'administration (suivi du collecteur, relance de rattrapage, corrections, utilisateurs).
-3. Indices de performance et classements probabilistes par course.
-4. Extension au galop et aux réunions étrangères (`--all` les collecte déjà).
+1. Métadonnées météo historiques : géocodage des hippodromes et archive Open-Meteo, pour croiser
+   température et résultats.
+2. Indices de performance : forme pondérée, réduction kilométrique normalisée, indice de terrain
+   construit sur les précipitations des jours précédents.
+3. Moteur de pronostic : probabilités calibrées par course et écart avec la cote du marché.
+4. Console d'administration (suivi du collecteur, relance de rattrapage, corrections, utilisateurs).
+5. Mise à jour planifiée : collecte quotidienne puis rafraîchissement rapproché des cotes et de la météo.
+6. Extension au galop et aux réunions étrangères (`--all` les collecte déjà).

@@ -18,27 +18,38 @@ set libelle_court = excluded.libelle_court,
 """
 
 REUNION_SQL = """
-insert into reunions (date_course, num_officiel, hippodrome_code, pays, nature, audience, statut, specialites)
+insert into reunions (date_course, num_officiel, hippodrome_code, pays, nature, audience,
+                      statut, specialites, meteo_temperature_c, meteo_vent_kmh,
+                      meteo_direction_vent, meteo_nebulosite_code, meteo_nebulosite,
+                      meteo_prevision_at)
 values (%(date_course)s, %(num_officiel)s, %(hippodrome_code)s, %(pays)s, %(nature)s,
-        %(audience)s, %(statut)s, %(specialites)s)
+        %(audience)s, %(statut)s, %(specialites)s, %(meteo_temperature_c)s,
+        %(meteo_vent_kmh)s, %(meteo_direction_vent)s, %(meteo_nebulosite_code)s,
+        %(meteo_nebulosite)s, %(meteo_prevision_at)s)
 on conflict (date_course, num_officiel) do update
 set hippodrome_code = excluded.hippodrome_code,
     pays = excluded.pays,
     nature = excluded.nature,
     audience = excluded.audience,
     statut = excluded.statut,
-    specialites = excluded.specialites
+    specialites = excluded.specialites,
+    meteo_temperature_c = coalesce(excluded.meteo_temperature_c, reunions.meteo_temperature_c),
+    meteo_vent_kmh = coalesce(excluded.meteo_vent_kmh, reunions.meteo_vent_kmh),
+    meteo_direction_vent = coalesce(excluded.meteo_direction_vent, reunions.meteo_direction_vent),
+    meteo_nebulosite_code = coalesce(excluded.meteo_nebulosite_code, reunions.meteo_nebulosite_code),
+    meteo_nebulosite = coalesce(excluded.meteo_nebulosite, reunions.meteo_nebulosite),
+    meteo_prevision_at = coalesce(excluded.meteo_prevision_at, reunions.meteo_prevision_at)
 """
 
 COURSE_SQL = """
 insert into courses (date_course, num_reunion, num_course, hippodrome_code, libelle,
                      libelle_court, discipline, specialite, distance_m, allocation_eur,
-                     heure_depart, nb_declares_partants, statut, arrivee_definitive,
-                     ordre_arrivee)
+                     heure_depart, nb_declares_partants, statut, conditions,
+                     arrivee_definitive, ordre_arrivee)
 values (%(date_course)s, %(num_reunion)s, %(num_course)s, %(hippodrome_code)s, %(libelle)s,
         %(libelle_court)s, %(discipline)s, %(specialite)s, %(distance_m)s, %(allocation_eur)s,
-        %(heure_depart)s, %(nb_declares_partants)s, %(statut)s, %(arrivee_definitive)s,
-        %(ordre_arrivee)s)
+        %(heure_depart)s, %(nb_declares_partants)s, %(statut)s, %(conditions)s,
+        %(arrivee_definitive)s, %(ordre_arrivee)s)
 on conflict (date_course, num_reunion, num_course) do update
 set hippodrome_code = excluded.hippodrome_code,
     libelle = excluded.libelle,
@@ -50,6 +61,7 @@ set hippodrome_code = excluded.hippodrome_code,
     heure_depart = excluded.heure_depart,
     nb_declares_partants = excluded.nb_declares_partants,
     statut = excluded.statut,
+    conditions = excluded.conditions,
     arrivee_definitive = excluded.arrivee_definitive,
     ordre_arrivee = coalesce(excluded.ordre_arrivee, courses.ordre_arrivee),
     updated_at = now()

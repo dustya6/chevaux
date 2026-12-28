@@ -13,10 +13,16 @@ select
     c.heure_depart,
     c.nb_declares_partants,
     c.statut,
+    c.conditions,
     c.arrivee_definitive,
     c.ordre_arrivee,
     r.pays,
-    r.nature
+    r.nature,
+    r.meteo_temperature_c,
+    r.meteo_vent_kmh,
+    r.meteo_direction_vent,
+    r.meteo_nebulosite,
+    r.meteo_nebulosite_code
 from courses c
 join reunions r
     on r.date_course = c.date_course

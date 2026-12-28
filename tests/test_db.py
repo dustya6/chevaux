@@ -92,6 +92,8 @@ def test_results_are_stored(
     assert scalar(conn, "select count(*) from partants where place is not null") > 0
     assert scalar(conn, "select count(*) from partants where cote_direct is not null") >= 0
     assert scalar(conn, "select count(*) from partants where reduction_km_ms is not null") > 0
+    assert scalar(conn, "select count(*) from reunions where meteo_temperature_c is not null") > 0
+    assert scalar(conn, "select count(*) from courses where conditions is not null") > 0
     assert scalar(conn, "select count(*) from v_trot_france") == scalar(
         conn, "select count(*) from courses"
     )

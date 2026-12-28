@@ -1,0 +1,47 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "Chevaux · analyse des courses hippiques",
+  description:
+    "Courses du jour, partants, statistiques des chevaux, drivers et entraîneurs, et météo des hippodromes.",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="fr">
+      <body>
+        <header className="site-header">
+          <div className="shell inner">
+            <Link href="/" className="brand">
+              <span className="mark">◆</span>
+              <span>Chevaux</span>
+              <span className="tag">analyse hippique</span>
+            </Link>
+            <nav className="nav">
+              <Link href="/">Courses</Link>
+              <Link href="/recherche">Recherche</Link>
+              <Link href="/classements">Classements</Link>
+            </nav>
+          </div>
+        </header>
+        <main>{children}</main>
+        <footer className="site-footer">
+          <div className="shell inner">
+            <span>
+              Données issues du programme officiel PMU. Ce site ne prend ni ne place aucun pari.
+            </span>
+            <span>
+              <Link href="/admin">Console d&apos;administration</Link>
+              <span aria-hidden="true"> · </span>
+              <a href="https://appifarm.com" target="_blank" rel="noreferrer">
+                ©PME APP
+              </a>
+            </span>
+          </div>
+        </footer>
+      </body>
+    </html>
+  );
+}

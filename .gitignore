@@ -11,3 +11,9 @@ data/
 build/
 dist/
 .ruff_cache/
+
+node_modules/
+.next/
+web/.env.local
+next-env.d.ts
+*.tsbuildinfo
