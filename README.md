@@ -236,6 +236,15 @@ npm run build && npm start
 Les pages sont rendues à la demande (`force-dynamic`) et interrogent PostgreSQL via
 `DATABASE_URL` ; la base doit donc être joignable pour que le site réponde.
 
+### Photos et identité visuelle
+
+Le site présente deux photographies de trot attelé, sous licence libre, comme illustration
+décorative : crédits complets dans [`web/public/photos/CREDITS.md`](web/public/photos/CREDITS.md).
+Aucune source ne publie de photo par cheval, donc **aucune photo n'est associée à un cheval
+nommé** : chaque cheval est identifié par une pastille portant ses initiales et une couleur
+stable tirée de son nom. Les pictogrammes (tête de cheval, fer à cheval, météo) sont dessinés
+en SVG dans `web/src/components/pictos.tsx` : aucune dépendance ni requête externe.
+
 
 ## Tests
 

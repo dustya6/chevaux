@@ -133,6 +133,30 @@ export default async function HomePage({
 
   return (
     <div className="shell">
+      <section className="photo-bandeau">
+        <img
+          src="/photos/trot-attele.webp"
+          alt="Trot attelé sur la piste mouillée de l'hippodrome, tribunes pleines sous la pluie"
+          width={1600}
+          height={667}
+          decoding="async"
+        />
+        <span className="photo-credit">
+          Photo : Lars Jakobsson / Kanal 75 ·{" "}
+          <a href="https://creativecommons.org/licenses/by/3.0" target="_blank" rel="noreferrer">
+            CC BY 3.0
+          </a>
+          , recadrée ·{" "}
+          <a
+            href="https://commons.wikimedia.org/wiki/File:Prix_d%27Am%C3%A9rique_2014_001.jpg"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Commons
+          </a>
+        </span>
+      </section>
+
       <div className="page-head">
         <div>
           <p className="eyebrow">{fallback ? "Dernière journée collectée" : "Programme"}</p>

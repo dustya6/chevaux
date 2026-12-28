@@ -107,6 +107,27 @@ export default async function ClassementsPage({
         </form>
       </div>
 
+      <section className="photo-bandeau photo-bandeau--bande">
+        <img
+          src="/photos/trot-piste.webp"
+          alt="Trot attelé sur une piste en herbe, chevaux et sulkys en pleine action"
+          width={1600}
+          height={400}
+          loading="lazy"
+          decoding="async"
+        />
+        <span className="photo-credit">
+          Photo : Véronique Pagnier · domaine public, recadrée ·{" "}
+          <a
+            href="https://commons.wikimedia.org/wiki/File:Roberty_-_Trot_Attel%C3%A9.JPG"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Commons
+          </a>
+        </span>
+      </section>
+
       <div className="stack">
         <div className="card">
           <h2>Chevaux les plus victorieux</h2>
