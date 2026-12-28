@@ -1,11 +1,15 @@
 # chevaux
 
-Socle de données pour une plateforme d'analyse des courses hippiques françaises.
-Ce dépôt contient **uniquement la couche de collecte et de stockage** : il alimente
-PostgreSQL avec les courses de trot françaises (et, en option, toute autre discipline)
-à partir de l'API PMU TurfInfo, puis expose des vues statistiques.
+Plateforme d'analyse et de pronostic des courses hippiques françaises.
 
-L'interface web et la console d'administration viendront dans des livraisons ultérieures.
+Le dépôt contient deux étages : un collecteur Python qui alimente PostgreSQL avec les
+courses de trot françaises (et, en option, toute autre discipline) depuis l'API PMU
+TurfInfo, un moteur de pronostic qui en déduit des probabilités de victoire, et une
+interface Next.js qui les publie.
+
+Le pronostic est un **classement probabiliste honnête**, pas une promesse de gain : le
+modèle est comparé au marché à chaque calcul, et l'interface prévient explicitement quand
+l'historique est trop court pour que les probabilités soient calibrées.
 
 ## Source des données
 
@@ -84,6 +88,12 @@ hippo geocode
 
 # météo d'archive pour chaque hippodrome et chaque jour de course
 hippo meteo
+
+# pronostics de toutes les courses collectées (recalcul complet, idempotent)
+hippo pronostics
+
+# même calcul, limité aux courses depuis une date
+hippo pronostics --since 2025-01-01
 ```
 
 `geocode` interroge Nominatim, qui impose une requête par seconde et un agent identifiant : le
@@ -108,10 +118,11 @@ pour une année complète.
 | `partants` | engagement d'un cheval dans une course : driver, entraîneur, gains, déferrage, place, cote |
 | `performances` | historique course par course avec réduction kilométrique |
 | `meteos` | météo d'archive par hippodrome et par jour : températures, pluie, pluie cumulée sur 7 jours |
+| `pronostics` | probabilité de victoire par course et par partant, avec cote, probabilité de marché et écart |
 
 Vues : `v_courses`, `v_trot_france`, `v_meteo_courses`, `v_partants_courses`,
 `v_stats_chevaux`, `v_stats_drivers`, `v_stats_entraineurs`, `v_stats_deferrage`,
-`v_affinite_meteo_cheval`.
+`v_affinite_meteo_cheval`, `v_pronostics`.
 
 Les colonnes `hippodromes.latitude` et `longitude` proviennent du géocodage Nominatim.
 `v_meteo_courses` expose séparément la température PMU (`temperature_c`, source `pmu`) et la
@@ -145,15 +156,56 @@ n'utilisent que l'archive, pour que toutes les tranches soient mesurées de la m
 - **Arrivées avec dead heats.** `ordre_arrivee` est conservé en JSONB pour préserver les
   ex æquo ; `partants.place` reste la source fiable au niveau du cheval.
 
+## Moteur de pronostic
+
+`hippo pronostics` (`src/hippo/model.py`) écrit une ligne par partant dans `pronostics`.
+
+Pour chaque partant sont calculées sept caractéristiques, toutes issues de courses
+**antérieures** à celle pronostiquée :
+
+| Caractéristique | Calcul |
+|---|---|
+| `forme` | moyenne pondérée par la récence des 5 dernières performances, `1 - (place-1)/(partants-1)` |
+| `victoires` | taux de victoire en carrière, lissé vers un prior de 10 % (lissage 5) |
+| `reduction` | moyenne des réductions kilométriques récentes (plus bas = mieux, signe inversé) |
+| `driver` | taux de victoire du driver, lissé de la même façon |
+| `entraineur` | taux de victoire de l'entraîneur, lissé |
+| `gains` | gains en carrière par course, en centimes |
+| `deferrage` | 1 si le cheval est déferré, 0 sinon |
+
+Ces caractéristiques sont standardisées **à l'intérieur de la course** (z-scores, donc
+l'opposition est prise en compte), pondérées, puis transformées en probabilités par un softmax.
+Les valeurs manquantes valent un score neutre, elles ne sont jamais inventées.
+
+### Absence de fuite temporelle
+
+Le calcul est une **passe chronologique unique** sur toutes les courses : les agrégats d'un
+cheval, d'un driver ou d'un entraîneur ne contiennent que les courses strictement antérieures.
+Un cheval qui gagne à J n'améliore donc pas sa propre probabilité à J. Un test dédié
+(`tests/test_model.py::test_compute_sans_fuite_temporelle`) verrouille cette propriété.
+
+### Calibration
+
+La température du softmax est ajustée par maximum de vraisemblance, mais **seulement** quand au
+moins 300 courses avec résultat sont disponibles. En dessous, la température reste à 1 et
+`calibre = false` : l'interface affiche alors un avertissement au lieu de laisser croire à une
+probabilité fiable.
+
+### Évaluation
+
+Chaque exécution affiche la log loss du modèle et celle du marché (probabilité implicite des
+cotes PMU, normalisée) sur les mêmes courses :
+
+```
+pronostics: 2880 courses, 34 560 partants, temperature=3.71 (calibre), 2880 courses avec resultat
+  log-loss modele=2.32 marche=2.07 sur 2880 courses
+```
+
+Le marché gagne la plupart du temps, et c'est attendu : les cotes agrègent toute l'information
+disponible, y compris celle que le modèle ignore. La colonne `valeur` (`probabilite - proba_marche`)
+n'est pas une prédiction de gain, seulement un signalement d'écart, affiché comme tel.
+
 ## Interface web
-
-Le site public ne contient **qu'une page**, « Site en préparation », servie depuis
-`web/src/app/page.tsx`. Les pages de consultation (courses du jour, fiche course, fiche cheval,
-recherche, classements) ont été retirées à la demande du propriétaire ; elles restent dans
-l'historique Git et sont restaurables.
-
-Toutes les routes sont statiques : le build et le site n'ont **pas besoin de la base de données**
-tant que seule la page d'attente est servie.
 
 ```bash
 cd web
@@ -164,11 +216,15 @@ npm run build && npm start
 
 | Route | Contenu |
 |---|---|
-| `/` | page d'attente « Site en préparation » |
+| `/` | courses du jour, favori par course, écarts modèle / marché |
+| `/courses/{id}` | fiche course : pronostic complet, partants, météo et état du sol |
+| `/chevaux/{id}` | fiche cheval : statistiques, historique, affinité météo |
+| `/recherche` | recherche d'un cheval par nom |
+| `/classements` | meilleurs chevaux, drivers, entraîneurs, impact du déferrage |
 | `/admin` | emplacement de la future console d'administration |
 
-La collecte continue de tourner côté Python : elle accumule l'historique pendant que le site est
-en préparation, afin que les statistiques soient exploitables le jour de l'ouverture.
+Les pages sont rendues à la demande (`force-dynamic`) et interrogent PostgreSQL via
+`DATABASE_URL` ; la base doit donc être joignable pour que le site réponde.
 
 
 ## Tests
@@ -194,12 +250,12 @@ courses avec arrivée définitive=48
 
 ## Suite
 
-1. Indices de performance : forme pondérée par la récence, réduction kilométrique normalisée par
-   distance et qualité d'opposition, fraîcheur, changement de driver.
-2. Moteur de pronostic : probabilités calibrées par course, écart avec la cote, évaluation
-   honnête du modèle (log loss, fiabilité par tranche).
-3. Ampleur historique : cinq ans de collecte pour que les tranches météo dépassent le seuil de
-   dix courses et deviennent interprétables.
+1. Ampleur historique : plusieurs années de collecte, seule façon d'atteindre le seuil de
+   calibration et de rendre les tranches météo interprétables.
+2. Enrichissement du modèle : fraîcheur, changement de driver, distance et qualité d'opposition,
+   corde, poids du corps, puis comparaison systématique à la version courante sur la log loss.
+3. Fiabilité par tranche : histogramme de calibration (probabilité annoncée vs fréquence observée).
 4. Console d'administration (suivi du collecteur, relance de rattrapage, corrections, utilisateurs).
-5. Mise à jour planifiée : collecte quotidienne puis rafraîchissement rapproché des cotes et de la météo.
+5. Rafraîchissement rapproché des cotes avant le départ, pour que l'écart modèle / marché reste
+   juste jusqu'à l'heure de course.
 6. Extension au galop et aux réunions étrangères (`--all` les collecte déjà).

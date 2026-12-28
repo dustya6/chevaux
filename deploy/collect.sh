@@ -9,6 +9,7 @@ while true; do
   python -m hippo.cli ingest-day || echo "[collecte] ingest-day en echec"
   python -m hippo.cli geocode || echo "[collecte] geocode en echec"
   python -m hippo.cli meteo || echo "[collecte] meteo en echec"
+  python -m hippo.cli pronostics || echo "[collecte] pronostics en echec"
   echo "[collecte] prochain passage dans ${interval}s"
   sleep "$interval"
 done

@@ -3,11 +3,9 @@ import Link from "next/link";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: {
-    default: "Site en préparation",
-    template: "%s · Chevaux",
-  },
-  description: "Plateforme d'analyse des courses hippiques, en cours de construction.",
+  title: "Chevaux · analyse et pronostic des courses hippiques",
+  description:
+    "Pronostics des courses du jour : probabilités calculées à partir de la forme, du driver, de la réduction kilométrique et de la météo, comparées aux cotes du marché.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -19,14 +17,21 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link href="/" className="brand">
               <span className="mark">◆</span>
               <span>Chevaux</span>
-              <span className="tag">en préparation</span>
+              <span className="tag">analyse hippique</span>
             </Link>
+            <nav className="nav">
+              <Link href="/">Courses</Link>
+              <Link href="/recherche">Recherche</Link>
+              <Link href="/classements">Classements</Link>
+            </nav>
           </div>
         </header>
         <main>{children}</main>
         <footer className="site-footer">
           <div className="shell inner">
-            <span>Ce site ne prend ni ne place aucun pari.</span>
+            <span>
+              Données issues du programme officiel PMU. Ce site ne prend ni ne place aucun pari.
+            </span>
             <span>
               <Link href="/admin">Console d&apos;administration</Link>
               <span aria-hidden="true"> · </span>

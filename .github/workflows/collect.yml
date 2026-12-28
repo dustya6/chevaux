@@ -59,3 +59,8 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python -m hippo.cli meteo
+
+      - name: Pronostics
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -m hippo.cli pronostics

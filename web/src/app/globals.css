@@ -524,6 +524,46 @@ th.num {
   flex-wrap: wrap;
 }
 
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.section-head h2 {
+  margin: 0;
+}
+
+.proba-cell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 96px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.proba-bar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: rgba(240, 180, 41, 0.18);
+}
+
+.proba-value {
+  position: relative;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
 .conditions {
   white-space: pre-wrap;
   color: var(--muted);
@@ -557,29 +597,5 @@ th.num {
   .course-meta {
     width: 100%;
     margin-left: 0;
-  }
-}
-
-.splash {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 12px;
-  min-height: 58vh;
-  max-width: 640px;
-}
-
-.splash h1 {
-  font-size: 38px;
-}
-
-.splash p {
-  font-size: 16px;
-  margin: 0;
-}
-
-@media (max-width: 720px) {
-  .splash h1 {
-    font-size: 30px;
   }
 }

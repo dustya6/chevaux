@@ -125,6 +125,21 @@ create table if not exists meteos (
     primary key (hippodrome_code, date_course)
 );
 
+
+create table if not exists pronostics (
+    course_id bigint not null references courses (id) on delete cascade,
+    num_pmu smallint not null,
+    score double precision not null,
+    probabilite double precision not null,
+    cote double precision,
+    proba_marche double precision,
+    valeur double precision,
+    modele text not null,
+    calibre boolean not null default false,
+    calcule_at timestamptz not null default now(),
+    primary key (course_id, num_pmu)
+);
+
 alter table hippodromes add column if not exists latitude double precision;
 alter table hippodromes add column if not exists longitude double precision;
 alter table hippodromes add column if not exists geocode_source text;
@@ -166,3 +181,4 @@ create index if not exists idx_partants_entraineur on partants (entraineur);
 create index if not exists idx_performances_cheval on performances (cheval_id, date_course);
 create index if not exists idx_performances_nom on performances (nom_cheval, date_course);
 create index if not exists idx_meteos_date on meteos (date_course);
+create index if not exists idx_pronostics_course on pronostics (course_id);

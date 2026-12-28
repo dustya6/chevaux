@@ -178,3 +178,32 @@ from (
       and v.temperature_archive_c is not null
 ) t
 group by t.cheval_id, t.nom, t.tranche;
+
+create or replace view v_pronostics as
+select
+    pr.course_id,
+    c.date_course,
+    c.num_reunion,
+    c.num_course,
+    c.hippodrome_code,
+    c.libelle,
+    c.specialite,
+    c.distance_m,
+    c.heure_depart,
+    pr.num_pmu,
+    p.nom,
+    p.driver,
+    p.entraineur,
+    p.deferre,
+    row_number() over (partition by pr.course_id order by pr.probabilite desc, pr.num_pmu)::int as rang,
+    pr.probabilite::float8 as probabilite,
+    pr.cote::float8 as cote,
+    pr.proba_marche::float8 as proba_marche,
+    pr.valeur::float8 as valeur,
+    pr.score::float8 as score,
+    pr.modele,
+    pr.calibre,
+    pr.calcule_at
+from pronostics pr
+join courses c on c.id = pr.course_id
+left join partants p on p.course_id = pr.course_id and p.num_pmu = pr.num_pmu;

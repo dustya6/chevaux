@@ -10,6 +10,7 @@ from .config import Settings
 from .geo import NominatimGeocoder, geocode_hippodromes
 from .ingest import DayReport, Ingestor
 from .meteo import OpenMeteoClient, sync_meteo
+from .model import compute as compute_pronostics
 from .pmu import PmuClient
 
 
@@ -64,6 +65,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     meteo.add_argument("--limit", type=int, default=None)
     meteo.add_argument("--force", action="store_true")
+
+    pronostics = subparsers.add_parser(
+        "pronostics", parents=[common], help="calcule les pronostics des courses collectees"
+    )
+    pronostics.add_argument("--since", type=parse_date, default=None)
 
     return parser
 
@@ -247,6 +253,23 @@ def _run_meteo(args: argparse.Namespace, settings: Settings) -> int:
     return 0
 
 
+def _run_pronostics(args: argparse.Namespace, settings: Settings) -> int:
+    with db.connect(settings.dsn) as conn:
+        rapport = compute_pronostics(conn, since=args.since)
+    etat = "calibre" if rapport.calibre else "non calibre (historique insuffisant)"
+    print(
+        f"pronostics: {rapport.courses} courses, {rapport.partants} partants, "
+        f"temperature={rapport.temperature} ({etat}), "
+        f"{rapport.courses_avec_resultat} courses avec resultat"
+    )
+    if rapport.log_loss_modele is not None:
+        print(
+            f"  log-loss modele={rapport.log_loss_modele} "
+            f"marche={rapport.log_loss_marche} sur {rapport.courses_marche} courses"
+        )
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -268,6 +291,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _run_geocode(args, settings)
     if args.command == "meteo":
         return _run_meteo(args, settings)
+    if args.command == "pronostics":
+        return _run_pronostics(args, settings)
     parser.error(f"commande inconnue: {args.command}")
     return 2
 

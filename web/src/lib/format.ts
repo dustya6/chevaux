@@ -127,3 +127,23 @@ export function formatCelsius(value: number | null): string {
   if (value === null) return "—";
   return `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(value)} °C`;
 }
+
+export function formatProbability(value: number | null): string {
+  if (value === null) return "—";
+  return new Intl.NumberFormat("fr-FR", {
+    style: "percent",
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(value);
+}
+
+export function formatValeur(value: number | null): string {
+  if (value === null) return "—";
+  const points = value * 100;
+  const sign = points > 0 ? "+" : "";
+  const formatted = new Intl.NumberFormat("fr-FR", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(points);
+  return `${sign}${formatted} pts`;
+}

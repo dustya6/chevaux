@@ -145,6 +145,58 @@ export type DeferrageRow = {
   taux: number;
 };
 
+export type PronosticRow = {
+  course_id: number;
+  date_course: string;
+  num_reunion: number;
+  num_course: number;
+  hippodrome_code: string | null;
+  libelle: string;
+  specialite: string | null;
+  distance_m: number | null;
+  heure_depart: string | null;
+  num_pmu: number;
+  nom: string | null;
+  driver: string | null;
+  entraineur: string | null;
+  deferre: string | null;
+  rang: number;
+  probabilite: number;
+  cote: number | null;
+  proba_marche: number | null;
+  valeur: number | null;
+  score: number;
+  modele: string;
+  calibre: boolean;
+  calcule_at: string | null;
+};
+
+const PRONOSTIC_COLUMNS = `
+  course_id,
+  to_char(date_course, 'YYYY-MM-DD') as date_course,
+  num_reunion,
+  num_course,
+  hippodrome_code,
+  libelle,
+  specialite,
+  distance_m,
+  heure_depart,
+  num_pmu,
+  nom,
+  driver,
+  entraineur,
+  deferre,
+  rang,
+  probabilite,
+  cote,
+  proba_marche,
+  valeur,
+  score,
+  modele,
+  calibre,
+  to_char(calcule_at, 'YYYY-MM-DD HH24:MI') as calcule_at
+`;
+
 const COURSE_COLUMNS = `
   c.id,
   to_char(c.date_course, 'YYYY-MM-DD') as date_course,
@@ -370,5 +422,35 @@ export async function deferrageStats(): Promise<DeferrageRow[]> {
             taux_victoire_pct::float8 as taux
      from v_stats_deferrage
      order by departs desc`,
+  );
+}
+
+export async function pronosticsForCourse(courseId: number): Promise<PronosticRow[]> {
+  return query<PronosticRow>(
+    `select ${PRONOSTIC_COLUMNS} from v_pronostics where course_id = $1 order by rang`,
+    [courseId],
+  );
+}
+
+export async function meilleursPronostics(day: string): Promise<PronosticRow[]> {
+  return query<PronosticRow>(
+    `select ${PRONOSTIC_COLUMNS} from v_pronostics
+     where date_course = $1::date and rang = 1
+     order by num_reunion, num_course`,
+    [day],
+  );
+}
+
+export async function valeursDuJour(
+  day: string,
+  seuil = 0.03,
+  limit = 6,
+): Promise<PronosticRow[]> {
+  return query<PronosticRow>(
+    `select ${PRONOSTIC_COLUMNS} from v_pronostics
+     where date_course = $1::date and valeur is not null and valeur >= $2
+     order by valeur desc, probabilite desc
+     limit $3`,
+    [day, seuil, limit],
   );
 }
