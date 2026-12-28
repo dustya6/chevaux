@@ -1,0 +1,53 @@
+name: backfill
+
+on:
+  workflow_dispatch:
+    inputs:
+      start:
+        description: "Debut de la periode (AAAA-MM-JJ)"
+        required: true
+      end:
+        description: "Fin de la periode (AAAA-MM-JJ)"
+        required: true
+
+concurrency:
+  group: backfill
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: python -m pip install --upgrade pip
+
+      - run: python -m pip install -e .
+
+      - name: Schema et vues
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -m hippo.cli init-db
+
+      - name: Rattrapage
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DEBUT: ${{ inputs.start }}
+          FIN: ${{ inputs.end }}
+        run: |
+          python -m hippo.cli backfill --start "${DEBUT}" --end "${FIN}"
+
+      - name: Hippodromes non geocodes
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -m hippo.cli geocode
+
+      - name: Meteo des hippodromes
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -m hippo.cli meteo

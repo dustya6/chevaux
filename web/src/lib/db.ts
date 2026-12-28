@@ -8,7 +8,9 @@ export function getPool(): Pool {
     if (!connectionString) {
       throw new Error("DATABASE_URL doit etre defini pour l'interface web");
     }
-    pool = new Pool({ connectionString, max: 5 });
+    const configured = Number.parseInt(process.env.PGPOOL_MAX ?? "5", 10);
+    const max = Number.isNaN(configured) || configured < 1 ? 5 : configured;
+    pool = new Pool({ connectionString, max });
   }
   return pool;
 }

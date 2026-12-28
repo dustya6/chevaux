@@ -36,6 +36,11 @@ juridique et, le cas échéant, d'un accord avec le PMU ou LeTROT.
 Ce dépôt ne prend aucun enjeu et ne place aucun pari. La prise de paris en ligne est
 soumise à une licence de l'Autorité Nationale des Jeux.
 
+## Mise en ligne
+
+Le guide de deploiement (Vercel, Neon, nom de domaine, collecte automatique) est dans
+[`deploy/DEPLOY.md`](deploy/DEPLOY.md).
+
 ## Installation
 
 ```bash

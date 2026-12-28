@@ -1,0 +1,61 @@
+name: collecte
+
+on:
+  schedule:
+    - cron: "20 5 * * *"
+    - cron: "20 11 * * *"
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Date a collecter (AAAA-MM-JJ). Vide : aujourd'hui."
+        required: false
+
+concurrency:
+  group: collecte
+  cancel-in-progress: false
+
+jobs:
+  collecte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: python -m pip install --upgrade pip
+
+      - run: python -m pip install -e .
+
+      - name: Jour a collecter
+        id: jour
+        env:
+          ENTREE_DATE: ${{ inputs.date }}
+        run: |
+          if [ -n "${ENTREE_DATE}" ]; then
+            echo "date=${ENTREE_DATE}" >> "$GITHUB_OUTPUT"
+          else
+            echo "date=$(TZ=Europe/Paris date +%F)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Schema et vues
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -m hippo.cli init-db
+
+      - name: Programme, partants et historique
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -m hippo.cli ingest-day --date "${{ steps.jour.outputs.date }}"
+
+      - name: Hippodromes non geocodes
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -m hippo.cli geocode
+
+      - name: Meteo des hippodromes
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -m hippo.cli meteo
