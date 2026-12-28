@@ -37,7 +37,8 @@ services:
     restart: unless-stopped
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-hippo}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-hippo}
-      COLLECT_INTERVAL_SECONDS: ${COLLECT_INTERVAL_SECONDS:-21600}
+      COLLECT_INTERVAL_SECONDS: ${COLLECT_INTERVAL_SECONDS:-3600}
+      METEO_INTERVAL_SECONDS: ${METEO_INTERVAL_SECONDS:-21600}
     depends_on:
       db:
         condition: service_healthy

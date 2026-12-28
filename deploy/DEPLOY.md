@@ -20,6 +20,12 @@ sur `127.0.0.1`, et **c'est ton Caddy existant qui expose le domaine et gère le
 Le conteneur `proxy` existe dans le fichier mais reste désactivé : il ne sert que si un jour tu
 veux une machine sans Caddy.
 
+Le collecteur tourne sur deux rythmes. Les courses, les partants et les cotes sont rafraîchis
+**toutes les heures** (`COLLECT_INTERVAL_SECONDS`), parce que les cotes bougent jusqu'au départ et
+que les arrivées tombent au fil de la journée. La météo, elle, tourne **toutes les six heures**
+(`METEO_INTERVAL_SECONDS`) : l'archive Open-Meteo a plusieurs jours de retard, la solliciter plus
+souvent ne donnerait aucune donnée supplémentaire.
+
 ## Étape 1 — installer Docker
 
 ```bash
