@@ -1,3 +1,19 @@
+drop view if exists
+    v_courses,
+    v_trot_france,
+    v_meteo_courses,
+    v_partants_courses,
+    v_stats_chevaux,
+    v_stats_drivers,
+    v_stats_entraineurs,
+    v_stats_deferrage,
+    v_stats_ferrage_cheval,
+    v_affinite_meteo_cheval,
+    v_pronostics,
+    v_cote_mouvement,
+    v_evaluations_modele
+cascade;
+
 create or replace view v_courses as
 select
     c.id,

@@ -323,3 +323,21 @@ def test_ferrage_cheval_view_aggregates_runs_and_wins(
     assert lignes, "la vue doit contenir au moins une ligne"
     assert sum(ligne[0] for ligne in lignes) == total
     assert all(ligne[1] <= ligne[0] for ligne in lignes)
+
+
+def test_init_db_rebuilds_a_view_whose_columns_moved(conn) -> None:
+    conn.execute("drop view if exists v_pronostics cascade")
+    conn.execute("create view v_pronostics as select 1::bigint as course_id")
+    conn.commit()
+
+    db.init_db(conn)
+
+    colonnes = [
+        ligne[0]
+        for ligne in conn.execute(
+            """select column_name from information_schema.columns
+               where table_name = 'v_pronostics'"""
+        ).fetchall()
+    ]
+    assert "cote_reference" in colonnes
+    assert "proba_marche" in colonnes
