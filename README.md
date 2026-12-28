@@ -38,8 +38,15 @@ soumise à une licence de l'Autorité Nationale des Jeux.
 
 ## Mise en ligne
 
-Le guide de deploiement (Vercel, Neon, nom de domaine, collecte automatique) est dans
-[`deploy/DEPLOY.md`](deploy/DEPLOY.md).
+Le guide de deploiement sur ton propre serveur (Docker, PostgreSQL, HTTPS automatique,
+collecte en boucle) est dans [`deploy/DEPLOY.md`](deploy/DEPLOY.md). Une variante sans serveur
+(Vercel et Neon) y est decrite en fin de document.
+
+```bash
+cd deploy && cp .env.example .env   # renseigner DOMAIN et POSTGRES_PASSWORD
+nano .env
+docker compose up -d --build
+```
 
 ## Installation
 
