@@ -45,8 +45,12 @@ collecte en boucle) est dans [`deploy/DEPLOY.md`](deploy/DEPLOY.md). Une variant
 ```bash
 cd deploy && cp .env.example .env   # renseigner DOMAIN et POSTGRES_PASSWORD
 nano .env
-docker compose up -d --build
+docker compose build && docker compose up -d
 ```
+
+Le site est publie sur `127.0.0.1` et non sur Internet : un reverse proxy present sur la machine
+(Caddy, nginx) expose le domaine, ou le conteneur `proxy` fourni s'en charge via
+`docker compose --profile proxy up -d`.
 
 ## Installation
 

@@ -1,128 +1,172 @@
 # Mettre la plateforme en ligne sur ton serveur
 
-Tu as un serveur : tout tourne dessus, en quatre conteneurs, sans dépendre d'un service externe.
+Guide adapté à ta machine `zitsync`, telle qu'elle est aujourd'hui :
 
-## Ce qu'il te faut
+- Debian 12, 7,8 Go de RAM dont **1,6 Go disponibles** ;
+- **Docker n'est pas installé** ;
+- les ports **80 et 443 sont déjà occupés par un Caddy** qui sert probablement ton site actuel.
 
-- Un serveur Linux (Debian ou Ubuntu) avec **Docker** et **Docker Compose**.
-- **1 Go de RAM minimum**, 2 Go pour être à l'aise : la compilation du site est gourmande.
-- Ton nom de domaine, capable de pointer vers l'IP du serveur.
-- Les ports **80 et 443** libres sur le serveur.
+Conséquence : on ne relance pas un second Caddy. Le site tourne en conteneur, publié uniquement
+sur `127.0.0.1`, et **c'est ton Caddy existant qui expose le domaine et gère le HTTPS**.
 
-## Ce qui tourne
+## Ce qui va tourner
 
-| Conteneur | Rôle |
-|---|---|
-| `db` | PostgreSQL 16, données dans un volume Docker |
-| `web` | le site Next.js, exposé seulement en interne |
-| `collector` | collecte PMU, géocodage, météo, en boucle toutes les 6 h |
-| `proxy` | Caddy, termine le HTTPS et relaie vers le site |
+| Conteneur | Rôle | Accessible depuis Internet |
+|---|---|---|
+| `db` | PostgreSQL 16, volume persistant | non |
+| `web` | le site Next.js | non, seulement depuis la machine sur `127.0.0.1:3000` |
+| `collector` | collecte PMU, géocodage, météo en boucle | non |
 
-Le site n'est jamais exposé directement : seul le proxy écoute sur Internet. Caddy obtient et
-renouvelle tout seul le certificat HTTPS de ton domaine.
+Le conteneur `proxy` existe dans le fichier mais reste désactivé : il ne sert que si un jour tu
+veux une machine sans Caddy.
 
-## Étape 1 — préparer le serveur
-
-Connecte-toi en SSH, puis installe Docker si ce n'est pas déjà fait :
+## Étape 1 — installer Docker
 
 ```bash
-curl -fsSL https://get.docker.com | sh
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker "$USER"
 ```
 
-Vérifie que ça répond, puis ouvre le pare-feu :
+Puis **déconnecte-toi et reconnecte-toi en SSH** : sans ça, ton utilisateur n'appartient pas encore
+au groupe `docker` et chaque commande demandera `sudo`.
+
+Vérifie :
 
 ```bash
 docker --version
-sudo ufw allow 80/tcp
-sudo ufw allow 443/tcp
-```
-
-**Si un autre serveur web occupe déjà les ports 80 et 443** (nginx, apache, un panneau comme
-Plesk ou Yunohost), arrête-le avant de continuer, sinon Caddy ne pourra pas démarrer. Pour savoir
-qui écoute :
-
-```bash
-sudo ss -lptn 'sport = :80'
-sudo ss -lptn 'sport = :443'
+docker compose version
 ```
 
 ## Étape 2 — récupérer le code
 
 ```bash
+cd ~
 git clone https://github.com/dustya6/chevaux.git
 cd chevaux
-```
-
-La branche à utiliser est celle de la pull request en cours si elle n'est pas encore fusionnée :
-
-```bash
 git checkout vibe/deploiement-e1e540
 ```
+
+Ce sera `git checkout main` une fois la pull request fusionnée.
 
 ## Étape 3 — configurer
 
 ```bash
-cd deploy
+cd ~/chevaux/deploy
 cp .env.example .env
 nano .env
 ```
 
-Trois valeurs à renseigner :
-
 | Variable | Valeur |
 |---|---|
-| `DOMAIN` | ton domaine, sans `http://` ni slash final (`chevaux.monsite.fr`) |
-| `POSTGRES_PASSWORD` | un mot de passe long, **alphanumérique** |
-| `COLLECT_INTERVAL_SECONDS` | `21600` pour toutes les 6 h, `10800` pour toutes les 3 h |
+| `DOMAIN` | ton sous-domaine, sans `http://` ni slash (`chevaux.monsite.fr`) |
+| `POSTGRES_PASSWORD` | long et **alphanumérique pur** |
+| `WEB_PORT` | `3000` par défaut |
 
-Garde le mot de passe en alphanumérique pur : les caractères `@ : / ? #` casseraient l'adresse de
-connexion à la base. Le fichier `.env` contient un secret, il est déjà exclu de Git.
+Garde le mot de passe alphanumérique : `@ : / ? #` casseraient l'adresse de connexion à la base.
+Le fichier `.env` contient un secret et il est déjà exclu de Git.
 
-## Étape 4 — faire pointer le domaine
+## Étape 4 — vérifier que le port local est libre
 
-Chez ton hébergeur de domaine, dans la zone DNS, crée un enregistrement :
+```bash
+ss -lptn 'sport = :3000'
+```
+
+Si quelque chose écoute déjà sur 3000, choisis un autre port dans `.env` (`WEB_PORT=3010` par
+exemple) et reporte la même valeur dans le bloc Caddy de l'étape 6.
+
+## Étape 5 — construire et démarrer
+
+Toujours depuis `~/chevaux/deploy` :
+
+```bash
+docker compose build
+```
+
+**Fais le build séparément avant de démarrer.** Ta machine n'a que 1,6 Go de mémoire disponible et
+la compilation du site est l'étape gourmande : tu verras immédiatement si elle passe, sans avoir
+trois conteneurs à moitié lancés.
+
+Si le build est tué (`Killed`, code 137), ajoute 2 Go de swap et relance :
+
+```bash
+sudo fallocate -l 2G /swapfile
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+```
+
+Une fois le build réussi :
+
+```bash
+docker compose up -d
+docker compose ps
+```
+
+Les trois conteneurs doivent être `running`. Le site n'est pour l'instant joignable que depuis la
+machine :
+
+```bash
+curl -I http://127.0.0.1:3000
+```
+
+Doit répondre `200`. Au premier lancement la page dit « La base est vide » : la collecte démarre
+juste après dans le conteneur `collector`.
+
+## Étape 6 — brancher ton domaine
+
+Deux choses, dans cet ordre.
+
+**1. Le DNS.** Chez ton hébergeur de domaine, crée un enregistrement vers l'IP du serveur :
 
 ```
 Type : A
-Nom  : chevaux   (ou @ pour le domaine nu)
-Valeur : l'adresse IP de ton serveur
+Nom  : chevaux        (ou le sous-domaine voulu)
+Valeur : l'IP de zitsync
 ```
 
-Attends la propagation avant de démarrer, sinon Caddy échouera à obtenir le certificat. Tu peux
-vérifier avec :
+Vérifie la propagation avant d'aller plus loin, sinon Caddy échouera à obtenir le certificat :
 
 ```bash
 dig +short chevaux.monsite.fr
 ```
 
-La commande doit renvoyer l'IP de ton serveur.
-
-## Étape 5 — lancer
-
-Toujours depuis le dossier `deploy` :
+**2. Ton Caddy existant.** Trouve son fichier de configuration :
 
 ```bash
-docker compose up -d --build
+systemctl cat caddy | grep -i -E "caddyfile|exec"
 ```
 
-Le premier lancement prend plusieurs minutes : installation des dépendances et compilation du
-site. Suis la progression avec :
+Le plus souvent c'est `/etc/caddy/Caddyfile`. Édite-le et ajoute à la fin le bloc fourni dans
+`deploy/Caddyfile.existant`, en remplaçant le domaine :
 
 ```bash
-docker compose ps
-docker compose logs -f web
+sudo cp ~/chevaux/deploy/Caddyfile.existant /tmp/bloc-caddy.txt
+sudo nano /etc/caddy/Caddyfile
 ```
 
-Quand `proxy`, `web`, `db` et `collector` sont `running`, ouvre `https://ton-domaine` dans un
-navigateur.
+```caddyfile
+chevaux.monsite.fr {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3000
+}
+```
 
-Au démarrage, la page affiche « La base est vide » : c'est normal, la collecte n'a pas encore
-tourné. Elle démarre aussitôt dans le conteneur `collector`.
+Valide la syntaxe **avant** de recharger, puis recharge :
 
-## Étape 6 — charger l'historique
+```bash
+sudo caddy validate --config /etc/caddy/Caddyfile
+sudo systemctl reload caddy
+```
 
-Sans historique, les statistiques restent squelettiques. Lance un rattrapage, toujours depuis
-`deploy` :
+`caddy validate` est l'étape à ne pas sauter : elle refuse un fichier mal formé plutôt que de
+laisser tomber le Caddy qui sert déjà tes autres sites.
+
+Puis `https://chevaux.monsite.fr` doit répondre, avec un certificat obtenu automatiquement.
+
+## Étape 7 — charger l'historique
+
+Sans historique, les statistiques restent vides. Depuis `deploy` :
 
 ```bash
 docker compose run --rm collector python -m hippo.cli backfill --start 2026-01-01 --end 2026-12-28
@@ -130,15 +174,22 @@ docker compose run --rm collector python -m hippo.cli geocode
 docker compose run --rm collector python -m hippo.cli meteo
 ```
 
-Compte une vingtaine de secondes par journée : environ deux à trois heures pour une année. Tu peux
-lancer la commande dans un `tmux` ou un `screen` pour qu'elle survive à la déconnexion SSH.
+Compte une vingtaine de secondes par journée, soit deux à trois heures pour une année. Lance-le
+dans un `tmux` ou un `screen` pour que la commande survive à une coupure SSH :
+
+```bash
+tmux new -s backfill
+# lance la commande, puis Ctrl+B puis D pour détacher
+tmux attach -t backfill   # pour revenir
+```
 
 ## Vérifier que tout fonctionne
 
 ```bash
-docker compose ps                     # les quatre conteneurs doivent être running
-docker compose logs --tail 30 collector
-curl -I https://ton-domaine          # doit renvoyer 200
+cd ~/chevaux/deploy
+docker compose ps                       # db, web, collector : running
+docker compose logs --tail 40 collector
+curl -I https://chevaux.monsite.fr      # 200
 ```
 
 Sur le site, l'accueil doit lister les courses du jour avec la météo des hippodromes. Compare un
@@ -148,46 +199,54 @@ rapide qu'il n'y a pas de décalage.
 ## Mettre à jour
 
 ```bash
-cd chevaux
+cd ~/chevaux
 git pull
 cd deploy
-docker compose up -d --build
+docker compose build
+docker compose up -d
 ```
 
-Les données sont dans un volume Docker, une reconstruction ne les efface pas.
+Les données vivent dans un volume Docker : une reconstruction ne les efface pas.
 
 ## Sauvegarder la base
 
 ```bash
-cd deploy
-docker compose exec db pg_dump -U hippo hippo > sauvegarde-$(date +%F).sql
+cd ~/chevaux/deploy
+docker compose exec db pg_dump -U hippo hippo > ~/sauvegarde-$(date +%F).sql
 ```
 
-À faire avant toute mise à jour sensible, et à copier ailleurs que sur le serveur.
+À faire avant toute mise à jour sensible, et à copier ailleurs que sur ce serveur.
 
 ## Pièges connus
 
 | Symptôme | Cause | Solution |
 |---|---|---|
-| Caddy boucle sur « obtaining certificate » | le domaine ne pointe pas encore sur le serveur | vérifier le DNS avec `dig`, attendre la propagation |
-| `port is already allocated` sur 80 ou 443 | nginx, apache ou un panneau occupe le port | arrêter l'autre service, ou changer les ports du proxy |
-| `Killed` pendant le build | pas assez de RAM | ajouter 1 Go de swap, ou compiler ailleurs |
-| site sans données après quelques minutes | la collecte a échoué | `docker compose logs collector` |
-| `password authentication failed` | mot de passe modifié après la création du volume | revenir à l'ancien, ou supprimer le volume (perte de données) |
-| « too many connections » | `PGPOOL_MAX` trop élevé pour la RAM | descendre à 3 ou 2 |
+| `permission denied` sur docker | groupe `docker` pas encore actif | se reconnecter en SSH |
+| build tué, code 137 | pas assez de RAM | ajouter 2 Go de swap |
+| `port is already allocated` | `WEB_PORT` déjà pris | changer de port dans `.env` |
+| Caddy refuse de recharger | bloc Caddyfile mal formé | `sudo caddy validate` avant de recharger |
+| certificat jamais obtenu | DNS pas encore propagé | vérifier avec `dig`, attendre |
+| site sans données | collecte en échec | `docker compose logs collector` |
+| `password authentication failed` | mot de passe changé après création du volume | revenir à l'ancien, ou supprimer le volume (perte de données) |
+| « too many connections » | `PGPOOL_MAX` trop élevé | descendre à 3 |
 
 ## Limites à garder en tête
 
-- L'API du PMU n'est ni documentée ni sous licence de réutilisation. Un usage commercial demande
-  un cadrage juridique, indépendamment de la technique.
+- L'API du PMU n'est ni documentée ni sous licence de réutilisation. Un usage commercial demande un
+  cadrage juridique, indépendamment de la technique.
 - L'horizon futur est d'un seul jour : le site ne peut pas annoncer les courses d'une semaine.
 - Les statistiques météo par cheval ne deviennent lisibles qu'après plusieurs centaines de jours
   d'historique. Le site affiche un avertissement tant que l'échantillon est trop faible.
+- Ta machine a déjà 6 Go occupés : vérifie ce qui tourne (`ps aux --sort=-%mem | head -6`) avant
+  d'ajouter d'autres services.
 
-## Variante sans serveur
+## Si un jour tu n'as plus de Caddy
 
-Si un jour tu préfères ne plus administrer de machine, le site peut tourner sur Vercel et la base
-sur Neon, tous deux gratuits pour ce trafic. Deux réglages comptent alors : **Root Directory = `web`**
-dans Vercel, et `PGPOOL_MAX=1` avec la chaîne de connexion *pooled* de Neon. Les workflows
-`collecte` et `backfill` du dépôt remplacent alors le conteneur `collector`, à condition de
-déclarer `DATABASE_URL` dans les secrets GitHub.
+Le fichier compose contient un conteneur `proxy` désactivé par défaut. Sur une machine où les ports
+80 et 443 sont libres :
+
+```bash
+docker compose --profile proxy up -d
+```
+
+Caddy s'occupe alors du HTTPS depuis le conteneur, avec le fichier `deploy/Caddyfile`.

@@ -24,6 +24,8 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-hippo}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-hippo}
       PGPOOL_MAX: ${PGPOOL_MAX:-5}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
     depends_on:
       db:
         condition: service_healthy
@@ -42,6 +44,7 @@ services:
 
   proxy:
     image: caddy:2-alpine
+    profiles: ["proxy"]
     restart: unless-stopped
     environment:
       DOMAIN: ${DOMAIN:?definis DOMAIN dans deploy/.env}
