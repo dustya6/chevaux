@@ -147,28 +147,28 @@ n'utilisent que l'archive, pour que toutes les tranches soient mesurées de la m
 
 ## Interface web
 
-L'interface se trouve dans `web/` (Next.js 16, App Router, TypeScript). Elle lit la même base
-PostgreSQL que le collecteur : le Python collecte, le web affiche.
+Le site public ne contient **qu'une page**, « Site en préparation », servie depuis
+`web/src/app/page.tsx`. Les pages de consultation (courses du jour, fiche course, fiche cheval,
+recherche, classements) ont été retirées à la demande du propriétaire ; elles restent dans
+l'historique Git et sont restaurables.
+
+Toutes les routes sont statiques : le build et le site n'ont **pas besoin de la base de données**
+tant que seule la page d'attente est servie.
 
 ```bash
 cd web
 npm install
-export DATABASE_URL=postgresql://postgres:postgres@localhost:5432/hippo
 npm run dev          # developpement sur http://localhost:3000
 npm run build && npm start
 ```
 
-| Page | Contenu |
+| Route | Contenu |
 |---|---|
-| `/` | courses du jour par réunion, météo de chaque hippodrome, arrivées, choix de la date |
-| `/courses/[id]` | partants, cotes, déferrage, réductions kilométriques, arrivée officielle, conditions |
-| `/chevaux/[id]` | identité, statistiques, courses collectées et historique élargi fourni par le PMU |
-| `/recherche?q=` | recherche d'un cheval par son nom |
-| `/classements` | chevaux, drivers et entraîneurs les plus performants, impact du déferrage |
+| `/` | page d'attente « Site en préparation » |
 | `/admin` | emplacement de la future console d'administration |
 
-Toutes les pages sont rendues à la demande (`force-dynamic`) : le build ne nécessite pas de base
-de données, ce qui permet à la CI de vérifier l'application sans infrastructure.
+La collecte continue de tourner côté Python : elle accumule l'historique pendant que le site est
+en préparation, afin que les statistiques soient exploitables le jour de l'ouverture.
 
 
 ## Tests
