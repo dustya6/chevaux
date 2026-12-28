@@ -151,6 +151,22 @@ where c.arrivee_definitive
   and p.statut = 'PARTANT'
 group by p.deferre;
 
+create or replace view v_stats_ferrage_cheval as
+select
+    p.cheval_id,
+    p.deferre,
+    count(*)::int as courses,
+    count(*) filter (where p.place = 1)::int as victoires,
+    round(100.0 * count(*) filter (where p.place = 1) / nullif(count(*), 0), 2) as taux_victoire_pct
+from partants p
+join courses c on c.id = p.course_id
+where c.arrivee_definitive
+  and c.specialite like 'TROT%'
+  and p.statut = 'PARTANT'
+  and p.cheval_id is not null
+  and p.deferre is not null
+group by p.cheval_id, p.deferre;
+
 create or replace view v_affinite_meteo_cheval as
 select
     t.cheval_id,

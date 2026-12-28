@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { AvatarCheval } from "@/components/avatar-cheval";
 import { SEUIL_VALEUR } from "@/lib/pronostic";
 import { PHOTOS_HIPPODROMES } from "@/lib/hippodromes-photos";
+import { resumerMusique } from "@/lib/musique";
 import { FerACheval, MeteoIcon } from "@/components/pictos";
 
 import {
@@ -31,6 +32,7 @@ import {
   courseMeteo,
   derniereEvaluationModele,
   partantsForCourse,
+  ferrageDesPartants,
   pronosticsForCourse,
 } from "@/lib/queries";
 
@@ -74,11 +76,12 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
   const course = await courseById(courseId);
   if (!course) notFound();
 
-  const [partants, meteo, pronostics, evaluation] = await Promise.all([
+  const [partants, meteo, pronostics, evaluation, ferrages] = await Promise.all([
     partantsForCourse(courseId),
     courseMeteo(courseId),
     pronosticsForCourse(courseId),
     derniereEvaluationModele(),
+    ferrageDesPartants(courseId),
   ]);
   const podium = [...pronostics]
     .sort(
@@ -95,6 +98,18 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
       )
     : null;
   const partantsReels = partants.filter((partant) => partant.statut === "PARTANT");
+  const ferrageParNumero = new Map(
+    ferrages.map((ligne) => [ligne.num_pmu, { courses: ligne.courses, victoires: ligne.victoires }]),
+  );
+  const reductions = partantsReels
+    .map((partant) => partant.reduction_km_ms)
+    .filter((valeur): valeur is number => valeur !== null)
+    .sort((a, b) => a - b);
+  const rangReduction = (valeur: number | null): number | null => {
+    if (valeur === null) return null;
+    const index = reductions.indexOf(valeur);
+    return index === -1 ? null : index + 1;
+  };
   const photo = course.hippodrome_code ? PHOTOS_HIPPODROMES[course.hippodrome_code] : undefined;
 
   return (
@@ -376,18 +391,46 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
                   <td className="num">{partant.age ?? "—"}</td>
                   <td>{partant.driver ?? "—"}</td>
                   <td>{partant.entraineur ?? "—"}</td>
-                  <td className="mono small">{partant.musique ?? "—"}</td>
+                  <td className="small">
+                    <span className="mono">{partant.musique ?? "—"}</span>
+                    {resumerMusique(partant.musique) ? (
+                      <span className="repere">{resumerMusique(partant.musique)}</span>
+                    ) : null}
+                  </td>
                   <td className="small">
                     <span className={`deferrage-cell ${partant.deferre ? "actif" : "inactif"}`}>
                       <FerACheval taille={15} plein={Boolean(partant.deferre)} />
                       {formatDeferre(partant.deferre)}
                     </span>
+                    {(() => {
+                      const ferrage = ferrageParNumero.get(partant.num_pmu);
+                      if (!ferrage || ferrage.courses < 3) return null;
+                      return (
+                        <span
+                          className="repere"
+                          title={`${ferrage.victoires} victoire${ferrage.victoires > 1 ? "s" : ""} en ${ferrage.courses} courses avec ce ferrage`}
+                        >
+                          {ferrage.victoires}/{ferrage.courses} courses
+                        </span>
+                      );
+                    })()}
                   </td>
                   <td className="num">
                     <span className="cote-valeur">{formatOdds(partant.cote_direct)}</span>
                     <EcartCote cote={partant.cote_direct} reference={partant.cote_reference} />
                   </td>
-                  <td className="num">{formatReduction(partant.reduction_km_ms)}</td>
+                  <td className="num">
+                    {formatReduction(partant.reduction_km_ms)}
+                    {(() => {
+                      const rang = rangReduction(partant.reduction_km_ms);
+                      if (rang === null || reductions.length < 3) return null;
+                      return (
+                        <span className={`repere${rang === 1 ? " fort" : ""}`}>
+                          {rang === 1 ? "le plus rapide" : `${rang}e du lot`}
+                        </span>
+                      );
+                    })()}
+                  </td>
                   <td className="num">
                     <PlaceCell place={partant.place} statut={partant.statut} />
                   </td>

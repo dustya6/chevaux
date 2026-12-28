@@ -305,3 +305,21 @@ def test_init_db_migrates_a_database_without_odds_columns(conn) -> None:
     assert colonne == 1
     assert table == 1
     assert vue == 1
+
+
+def test_ferrage_cheval_view_aggregates_runs_and_wins(
+    conn, programme_payload, participants_payload, performances_payload
+) -> None:
+    client = StubClient(programme_payload, participants_payload["participants"], performances_payload)
+    Ingestor(conn, client, trot_france_only=True, with_performances=True).ingest_day(DAY)
+
+    total = scalar(
+        conn,
+        """select count(*) from partants p join courses c on c.id = p.course_id
+           where c.arrivee_definitive and c.specialite like 'TROT%'
+             and p.statut = 'PARTANT' and p.cheval_id is not null and p.deferre is not null""",
+    )
+    lignes = conn.execute("select courses, victoires from v_stats_ferrage_cheval").fetchall()
+    assert lignes, "la vue doit contenir au moins une ligne"
+    assert sum(ligne[0] for ligne in lignes) == total
+    assert all(ligne[1] <= ligne[0] for ligne in lignes)

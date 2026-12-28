@@ -642,6 +642,20 @@ th.num {
   font-variant-numeric: tabular-nums;
 }
 
+.repere {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.repere.fort {
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
 .cote-valeur {
   display: block;
   font-variant-numeric: tabular-nums;

@@ -488,6 +488,23 @@ export async function mouvementsCotes(courseId: number): Promise<CoteMouvement[]
   );
 }
 
+export type FerrageCheval = {
+  num_pmu: number;
+  courses: number;
+  victoires: number;
+};
+
+export async function ferrageDesPartants(courseId: number): Promise<FerrageCheval[]> {
+  return querySouple<FerrageCheval>(
+    `select p.num_pmu, f.courses, f.victoires
+     from partants p
+     join v_stats_ferrage_cheval f
+       on f.cheval_id = p.cheval_id and f.deferre = p.deferre
+     where p.course_id = $1`,
+    [courseId],
+  );
+}
+
 export async function pronosticsForCourse(courseId: number): Promise<PronosticRow[]> {
   return querySouple<PronosticRow>(
     `select ${PRONOSTIC_COLUMNS} from v_pronostics where course_id = $1 order by rang`,
