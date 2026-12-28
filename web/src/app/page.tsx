@@ -9,10 +9,12 @@ import {
   formatSpecialite,
   formatTime,
   formatValeur,
+  phraseEvaluation,
 } from "@/lib/format";
 import {
   baseInfo,
   coursesForDate,
+  derniereEvaluationModele,
   latestDate,
   listDates,
   meilleursPronostics,
@@ -107,10 +109,19 @@ export default async function HomePage({
     }
   }
 
-  const [favoris, ecarts] = await Promise.all([
+  const [favoris, ecarts, evaluation] = await Promise.all([
     meilleursPronostics(day),
     valeursDuJour(day, SEUIL_VALEUR),
+    derniereEvaluationModele(),
   ]);
+  const phrase = evaluation
+    ? phraseEvaluation(
+        evaluation.courses_evaluation,
+        evaluation.log_loss_modele,
+        evaluation.log_loss_marche,
+        evaluation.log_loss_uniforme,
+      )
+    : null;
   const nonCalibre = favoris.length > 0 && favoris.every((ligne) => !ligne.calibre);
 
   const reunions = groupByReunion(courses);
@@ -175,6 +186,11 @@ export default async function HomePage({
               Modèle non calibré : l&apos;historique collecté est encore trop court. Les
               probabilités sont indicatives et ne constituent pas une estimation fiable.
             </div>
+          ) : null}
+          {phrase ? (
+            <p className="small muted" style={{ margin: "8px 0 10px" }}>
+              {phrase}
+            </p>
           ) : null}
           <div>
             {favoris.map((ligne) => (

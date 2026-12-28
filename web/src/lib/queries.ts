@@ -171,6 +171,20 @@ export type PronosticRow = {
   calcule_at: string | null;
 };
 
+export type EvaluationModele = {
+  modele: string;
+  calcule_at: string | null;
+  courses: number;
+  partants: number;
+  courses_ajustement: number;
+  courses_evaluation: number;
+  temperature: number;
+  calibre: boolean;
+  log_loss_modele: number | null;
+  log_loss_marche: number | null;
+  log_loss_uniforme: number | null;
+};
+
 const PRONOSTIC_COLUMNS = `
   course_id,
   to_char(date_course, 'YYYY-MM-DD') as date_course,
@@ -453,4 +467,18 @@ export async function valeursDuJour(
      limit $3`,
     [day, seuil, limit],
   );
+}
+
+export async function derniereEvaluationModele(): Promise<EvaluationModele | null> {
+  const rows = await query<EvaluationModele>(
+    `select modele, to_char(calcule_at, 'YYYY-MM-DD HH24:MI') as calcule_at,
+            courses::int as courses, partants::int as partants,
+            courses_ajustement::int as courses_ajustement,
+            courses_evaluation::int as courses_evaluation,
+            temperature, calibre, log_loss_modele, log_loss_marche, log_loss_uniforme
+     from v_evaluations_modele
+     order by id desc
+     limit 1`,
+  );
+  return rows[0] ?? null;
 }

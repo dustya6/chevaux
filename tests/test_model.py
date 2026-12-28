@@ -238,3 +238,46 @@ def test_scores_identiques_donnent_une_probabilite_uniforme(conn):
 def test_fit_temperature_garde_un_quand_aucune_discrimination():
     echantillons = [([0.0, 0.0, 0.0], 1) for _ in range(80)]
     assert model.fit_temperature(echantillons) == 1.0
+
+
+def test_evaluation_est_persistee(conn):
+    for jour in range(12):
+        course_id = _course(conn, jour, 1)
+        for num_pmu, nom in ((1, "Alpha"), (2, "Beta"), (3, "Gamma")):
+            cheval = f"P{jour}-{num_pmu}"
+            conn.execute("insert into chevaux (id_cheval, nom) values (%s, %s)", (cheval, nom))
+            conn.execute(
+                """insert into partants (course_id, num_pmu, cheval_id, nom, driver, entraineur,
+                                        deferre, statut, place, cote_direct)
+                   values (%s, %s, %s, %s, 'D1', 'E1', 'DEFERRE_PIEDS', 'PARTANT', %s, 3.0)""",
+                (course_id, num_pmu, cheval, nom, num_pmu),
+            )
+
+    rapport = model.compute(conn)
+
+    lignes = conn.execute(
+        """select modele, courses, courses_ajustement, courses_evaluation, calibre,
+                  log_loss_modele, log_loss_marche, log_loss_uniforme
+           from v_evaluations_modele order by id desc"""
+    ).fetchall()
+    assert len(lignes) == 1
+    modele, courses, ajustement, evaluation, calibre, ll_modele, ll_marche, ll_uniforme = lignes[0]
+    assert modele == model.MODELE
+    assert courses == rapport.courses == 12
+    assert ajustement == 0
+    assert evaluation == 12
+    assert calibre is False
+    assert ll_modele == ll_uniforme == pytest.approx(1.0986, abs=1e-3)
+    assert ll_marche is not None
+
+
+def test_evaluations_anciennes_sont_purgees(conn):
+    course_id = _course(conn, 0, 1)
+    _partant(conn, course_id, 1, "Alpha", 1, 2.0)
+    _partant(conn, course_id, 2, "Beta", 2, 4.0)
+
+    for _ in range(103):
+        model.compute(conn)
+
+    total = conn.execute("select count(*) from evaluations_modele").fetchone()[0]
+    assert total == 100

@@ -147,3 +147,35 @@ export function formatValeur(value: number | null): string {
   }).format(points);
   return `${sign}${formatted} pts`;
 }
+
+export function formatDecimal(value: number | null, digits = 2): string {
+  if (value === null) return "—";
+  return new Intl.NumberFormat("fr-FR", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(value);
+}
+
+export function phraseEvaluation(
+  courses: number,
+  modele: number | null,
+  marche: number | null,
+  uniforme: number | null,
+): string | null {
+  if (modele === null || marche === null || uniforme === null || courses <= 0) return null;
+  const entete =
+    `Sur les ${courses} dernières courses, le modèle obtient ${formatDecimal(modele)} de log loss, ` +
+    `le marché ${formatDecimal(marche)} et « même chance pour tous » ${formatDecimal(uniforme)}. `;
+  if (modele < uniforme) {
+    return (
+      entete +
+      "Le modèle bat le hasard mais reste derrière le marché : les écarts affichés sont " +
+      "indicatifs, pas des conseils de jeu."
+    );
+  }
+  return (
+    entete +
+    "Le modèle ne bat pas le hasard sur cette période : ses probabilités n'apportent aucun " +
+    "signal, ne les utilisez pas pour décider."
+  );
+}

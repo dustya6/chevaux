@@ -16,8 +16,15 @@ import {
   formatSpecialite,
   formatTime,
   formatValeur,
+  phraseEvaluation,
 } from "@/lib/format";
-import { courseById, courseMeteo, partantsForCourse, pronosticsForCourse } from "@/lib/queries";
+import {
+  courseById,
+  courseMeteo,
+  derniereEvaluationModele,
+  partantsForCourse,
+  pronosticsForCourse,
+} from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
 
@@ -42,11 +49,20 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
   const course = await courseById(courseId);
   if (!course) notFound();
 
-  const [partants, meteo, pronostics] = await Promise.all([
+  const [partants, meteo, pronostics, evaluation] = await Promise.all([
     partantsForCourse(courseId),
     courseMeteo(courseId),
     pronosticsForCourse(courseId),
+    derniereEvaluationModele(),
   ]);
+  const phrase = evaluation
+    ? phraseEvaluation(
+        evaluation.courses_evaluation,
+        evaluation.log_loss_modele,
+        evaluation.log_loss_marche,
+        evaluation.log_loss_uniforme,
+      )
+    : null;
   const partantsReels = partants.filter((partant) => partant.statut === "PARTANT");
 
   return (
@@ -190,6 +206,11 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
               </tbody>
             </table>
           </div>
+          {phrase ? (
+            <p className="small muted" style={{ margin: "12px 0 0" }}>
+              {phrase}
+            </p>
+          ) : null}
           <p className="provenance">
             Probabilité produite par le modèle {pronostics[0].modele} à partir de la forme récente
             (5 dernières courses), du taux de victoire du cheval, du driver et de l&apos;entraîneur,

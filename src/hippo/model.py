@@ -51,6 +51,28 @@ order by c.date_course, c.num_reunion, c.num_course, p.num_pmu
 
 DELETE_SQL = "delete from pronostics where course_id = any(%(ids)s)"
 
+EVALUATION_SQL = """
+insert into evaluations_modele (modele, courses, partants, courses_ajustement,
+                                courses_evaluation, temperature, calibre,
+                                log_loss_modele, log_loss_marche, log_loss_uniforme)
+values (%(modele)s, %(courses)s, %(partants)s, %(courses_ajustement)s,
+        %(courses_evaluation)s, %(temperature)s, %(calibre)s,
+        %(log_loss_modele)s, %(log_loss_marche)s, %(log_loss_uniforme)s)
+"""
+
+PURGE_SQL = """
+delete from evaluations_modele
+where modele = %(modele)s
+  and id < (
+      select min(id) from (
+          select id from evaluations_modele
+          where modele = %(modele)s
+          order by id desc
+          limit %(limite)s
+      ) as garde
+  )
+"""
+
 INSERT_SQL = """
 insert into pronostics (course_id, num_pmu, score, probabilite, cote, proba_marche,
                         valeur, modele, calibre)
@@ -387,6 +409,23 @@ def compute(conn: Connection, since: date | None = None) -> Rapport:
         rapport.log_loss_modele = round(pertes_modele / comptes, 4)
         rapport.log_loss_marche = round(pertes_marche / comptes, 4)
         rapport.log_loss_uniforme = round(pertes_uniforme / comptes, 4)
+
+    conn.execute(
+        EVALUATION_SQL,
+        {
+            "modele": MODELE,
+            "courses": rapport.courses,
+            "partants": rapport.partants,
+            "courses_ajustement": rapport.echantillons_ajustement,
+            "courses_evaluation": rapport.courses_marche,
+            "temperature": rapport.temperature,
+            "calibre": rapport.calibre,
+            "log_loss_modele": rapport.log_loss_modele,
+            "log_loss_marche": rapport.log_loss_marche,
+            "log_loss_uniforme": rapport.log_loss_uniforme,
+        },
+    )
+    conn.execute(PURGE_SQL, {"modele": MODELE, "limite": 100})
 
     ids = [course.course_id for course in analyses]
     if ids:

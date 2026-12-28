@@ -207,3 +207,19 @@ select
 from pronostics pr
 join courses c on c.id = pr.course_id
 left join partants p on p.course_id = pr.course_id and p.num_pmu = pr.num_pmu;
+
+create or replace view v_evaluations_modele as
+select
+    id,
+    modele,
+    calcule_at,
+    courses,
+    partants,
+    courses_ajustement,
+    courses_evaluation,
+    temperature::float8 as temperature,
+    calibre,
+    log_loss_modele::float8 as log_loss_modele,
+    log_loss_marche::float8 as log_loss_marche,
+    log_loss_uniforme::float8 as log_loss_uniforme
+from evaluations_modele;

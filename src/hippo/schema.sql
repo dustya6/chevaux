@@ -140,6 +140,21 @@ create table if not exists pronostics (
     primary key (course_id, num_pmu)
 );
 
+create table if not exists evaluations_modele (
+    id bigserial primary key,
+    modele text not null,
+    calcule_at timestamptz not null default now(),
+    courses int not null,
+    partants int not null,
+    courses_ajustement int not null,
+    courses_evaluation int not null,
+    temperature double precision not null,
+    calibre boolean not null,
+    log_loss_modele double precision,
+    log_loss_marche double precision,
+    log_loss_uniforme double precision
+);
+
 alter table hippodromes add column if not exists latitude double precision;
 alter table hippodromes add column if not exists longitude double precision;
 alter table hippodromes add column if not exists geocode_source text;
@@ -182,3 +197,4 @@ create index if not exists idx_performances_cheval on performances (cheval_id, d
 create index if not exists idx_performances_nom on performances (nom_cheval, date_course);
 create index if not exists idx_meteos_date on meteos (date_course);
 create index if not exists idx_pronostics_course on pronostics (course_id);
+create index if not exists idx_evaluations_modele on evaluations_modele (modele, id desc);
