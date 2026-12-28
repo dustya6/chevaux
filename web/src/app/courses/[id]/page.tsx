@@ -7,6 +7,8 @@ import { PHOTOS_HIPPODROMES } from "@/lib/hippodromes-photos";
 import { FerACheval, MeteoIcon } from "@/components/pictos";
 
 import {
+  ageMinutes,
+  formatAge,
   formatCelsius,
   formatDate,
   formatDeferre,
@@ -15,6 +17,7 @@ import {
   formatHumidite,
   formatMeteo,
   formatMm,
+  formatMoment,
   formatOdds,
   formatProbability,
   formatReduction,
@@ -265,7 +268,7 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
           <h3 style={{ marginTop: 16 }}>Podium probable</h3>
           <p className="small muted" style={{ marginTop: -4 }}>
             {podium.some((ligne) => ligne.proba_marche !== null)
-              ? "Classé par les cotes du marché : c'est le meilleur estimateur mesuré sur les courses déjà courues."
+              ? `Classé par les cotes du marché, lues le ${formatMoment(pronostics[0].calcule_at)} (${formatAge(ageMinutes(pronostics[0].calcule_at))}) : c'est le meilleur estimateur mesuré sur les courses déjà courues.`
               : "Sans cote disponible, classement par le modèle seul, nettement moins fiable."}
           </p>
           <ol className="podium-liste" style={{ marginBottom: 18 }}>
@@ -307,8 +310,7 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
             est la probabilité implicite des cotes PMU après normalisation. Un écart positif signale
             un cheval sur lequel le modèle contredit le marché. Mesuré sur les courses écoulées, le
             modèle se trompe dans ce cas en annonçant près du double de la fréquence réelle : l&apos;écart
-            ne désigne donc pas un cheval sous-estimé. Dernier calcul :{" "}
-            {pronostics[0].calcule_at ?? "—"}.
+            ne désigne donc pas un cheval sous-estimé.
           </p>
         </div>
       ) : null}

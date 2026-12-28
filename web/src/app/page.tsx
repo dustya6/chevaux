@@ -4,9 +4,12 @@ import { AvatarCheval } from "@/components/avatar-cheval";
 import { MeteoIcon } from "@/components/pictos";
 
 import {
+  ageMinutes,
+  formatAge,
   formatDistance,
   formatEuros,
   formatMeteo,
+  formatMoment,
   formatOdds,
   formatProbability,
   formatSpecialite,
@@ -17,6 +20,7 @@ import {
   baseInfo,
   coursesForDate,
   derniereEvaluationModele,
+  fraicheurJour,
   latestDate,
   listDates,
   nextDateFrom,
@@ -25,6 +29,8 @@ import {
 } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
+
+const SEUIL_COTES_ANCIENNES = 180;
 
 type ReunionGroup = {
   numReunion: number;
@@ -109,10 +115,13 @@ export default async function HomePage({
     }
   }
 
-  const [podiums, evaluation] = await Promise.all([
+  const [podiums, evaluation, fraicheur] = await Promise.all([
     podiumsDuJour(day, 3),
     derniereEvaluationModele(),
+    fraicheurJour(day),
   ]);
+  const ageCotes = ageMinutes(fraicheur.dernier_ingest);
+  const cotesAnciennes = ageCotes !== null && ageCotes >= SEUIL_COTES_ANCIENNES;
   const courses_avec_podium = [...new Set(podiums.map((ligne) => ligne.course_id))];
   const avec_cotes = podiums.some((ligne) => ligne.avec_cotes);
   const phrase = evaluation
@@ -171,7 +180,11 @@ export default async function HomePage({
           </h1>
           <p className="muted small">
             {reunions.length} réunion{reunions.length > 1 ? "s" : ""} · {totalPartants} partants
-            {info.maj ? ` · base mise à jour le ${info.maj}` : ""}
+            {fraicheur.dernier_ingest
+              ? ` · cotes récupérées le ${formatMoment(fraicheur.dernier_ingest)} (${formatAge(ageMinutes(fraicheur.dernier_ingest))})`
+              : info.maj
+                ? ` · base mise à jour le ${formatMoment(info.maj)}`
+                : ""}
           </p>
         </div>
         <form method="get" className="search-form" style={{ margin: 0 }}>
@@ -207,12 +220,21 @@ export default async function HomePage({
           <div className="section-head">
             <h2>Qui va gagner</h2>
             <span className="badge">{courses_avec_podium.length} courses</span>
+            {cotesAnciennes && avec_cotes ? (
+              <span className="badge gold">cotes de {formatAge(ageCotes)}</span>
+            ) : null}
           </div>
           <p className="small muted" style={{ marginTop: -4 }}>
             {avec_cotes
               ? "Les trois premiers de chaque course, classés par les cotes du marché. Sur les courses déjà courues, le favori des cotes gagne 3 fois sur 10, le favori du modèle 2 fois sur 10 : le classement suit donc les cotes, pas le modèle."
               : "Aucune cote disponible pour cette journée : le classement utilise l'estimation du modèle, nettement moins fiable."}
           </p>
+          {cotesAnciennes && avec_cotes ? (
+            <div className="notice" style={{ margin: "10px 0" }}>
+              Le marché a pu bouger depuis la dernière lecture des cotes, en particulier à
+              l&apos;approche du départ : ce classement peut donc être périmé.
+            </div>
+          ) : null}
           {nonCalibre ? (
             <div className="notice" style={{ margin: "10px 0" }}>
               Modèle non calibré : avec l&apos;historique actuel ses probabilités ne sont pas

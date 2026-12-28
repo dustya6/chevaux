@@ -20,6 +20,39 @@ export function formatTime(value: string | Date | null): string {
   }).format(date);
 }
 
+export function formatMoment(value: string | Date | null): string {
+  if (!value) return "—";
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat("fr-FR", {
+    timeZone: "Europe/Paris",
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+}
+
+export function ageMinutes(value: string | Date | null, maintenant = new Date()): number | null {
+  if (!value) return null;
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return Math.max(0, Math.round((maintenant.getTime() - date.getTime()) / 60000));
+}
+
+export function formatAge(minutes: number | null): string {
+  if (minutes === null) return "—";
+  if (minutes < 1) return "à l'instant";
+  if (minutes < 60) return `il y a ${minutes} min`;
+  const heures = Math.floor(minutes / 60);
+  const reste = minutes % 60;
+  if (heures < 24) {
+    return reste === 0 ? `il y a ${heures} h` : `il y a ${heures} h ${reste} min`;
+  }
+  const jours = Math.floor(heures / 24);
+  return `il y a ${jours} j`;
+}
+
 export function formatDistance(meters: number | null): string {
   if (meters === null) return "—";
   return `${new Intl.NumberFormat("fr-FR").format(meters)} m`;

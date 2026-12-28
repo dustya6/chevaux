@@ -105,7 +105,7 @@ export type BaseInfo = {
   chevaux: number;
   partants: number;
   performances: number;
-  maj: string | null;
+  maj: Date | null;
 };
 
 export type PerformerRow = {
@@ -168,7 +168,7 @@ export type PronosticRow = {
   score: number;
   modele: string;
   calibre: boolean;
-  calcule_at: string | null;
+  calcule_at: Date | null;
 };
 
 export type EvaluationModele = {
@@ -208,7 +208,7 @@ const PRONOSTIC_COLUMNS = `
   score,
   modele,
   calibre,
-  to_char(calcule_at, 'YYYY-MM-DD HH24:MI') as calcule_at
+  calcule_at
 `;
 
 const COURSE_COLUMNS = `
@@ -393,9 +393,21 @@ export async function baseInfo(): Promise<BaseInfo> {
             (select count(*)::int from chevaux) as chevaux,
             (select count(*)::int from partants) as partants,
             (select count(*)::int from performances) as performances,
-            (select to_char(max(updated_at), 'YYYY-MM-DD HH24:MI') from courses) as maj`,
+            (select max(updated_at) from courses) as maj`,
   );
   return rows[0] ?? { courses: 0, chevaux: 0, partants: 0, performances: 0, maj: null };
+}
+
+export type FraicheurJour = {
+  dernier_ingest: Date | null;
+};
+
+export async function fraicheurJour(day: string): Promise<FraicheurJour> {
+  const rows = await query<FraicheurJour>(
+    `select max(updated_at) as dernier_ingest from courses where date_course = $1::date`,
+    [day],
+  );
+  return rows[0] ?? { dernier_ingest: null };
 }
 
 export async function topChevaux(minDeparts: number, limit = 15): Promise<PerformerRow[]> {

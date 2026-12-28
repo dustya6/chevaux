@@ -334,6 +334,11 @@ p {
   color: var(--accent-ink);
 }
 
+.badge.gold {
+  background: var(--gold-soft);
+  color: var(--gold);
+}
+
 .badge.green {
   background: var(--green-soft);
   color: var(--green);
