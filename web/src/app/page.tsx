@@ -19,6 +19,7 @@ import {
   derniereEvaluationModele,
   latestDate,
   listDates,
+  nextDateFrom,
   podiumsDuJour,
   type CourseRow,
 } from "@/lib/queries";
@@ -100,9 +101,9 @@ export default async function HomePage({
   let fallback = false;
 
   if (courses.length === 0 && !params.date) {
-    const latest = await latestDate();
-    if (latest) {
-      day = latest;
+    const prochaine = (await nextDateFrom(day)) ?? (await latestDate());
+    if (prochaine) {
+      day = prochaine;
       courses = await coursesForDate(day);
       fallback = true;
     }
@@ -156,7 +157,7 @@ export default async function HomePage({
 
       <div className="page-head">
         <div>
-          <p className="eyebrow">{fallback ? "Dernière journée collectée" : "Programme"}</p>
+          <p className="eyebrow">{fallback ? "Prochaine journée" : "Programme"}</p>
           <h1>
             {totalCourses > 0
               ? `${totalCourses} courses le ${new Intl.DateTimeFormat("fr-FR", {
@@ -195,7 +196,9 @@ export default async function HomePage({
 
       {fallback ? (
         <div className="notice" style={{ marginBottom: 20 }}>
-          Aucune course collectée pour aujourd&apos;hui. Affichage de la dernière journée disponible.
+          {day > today()
+            ? "Aucune course aujourd'hui : voici la prochaine journée au programme."
+            : "Aucune course aujourd'hui ni à venir dans la base : affichage de la dernière journée collectée."}
         </div>
       ) : null}
 

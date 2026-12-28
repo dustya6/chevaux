@@ -255,6 +255,16 @@ export async function latestDate(): Promise<string | null> {
   return rows[0]?.day ?? null;
 }
 
+export async function nextDateFrom(day: string): Promise<string | null> {
+  const rows = await query<{ day: string | null }>(
+    `select to_char(min(date_course), 'YYYY-MM-DD') as day
+     from courses
+     where date_course >= $1::date`,
+    [day],
+  );
+  return rows[0]?.day ?? null;
+}
+
 export async function coursesForDate(day: string): Promise<CourseRow[]> {
   return query<CourseRow>(
     `select ${COURSE_COLUMNS} from v_courses c where c.date_course = $1::date

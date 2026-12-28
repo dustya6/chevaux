@@ -200,12 +200,17 @@ def sync_meteo(
     plages = hippodrome_plages(conn)
     if limit is not None:
         plages = plages[:limit]
+    aujourdhui = date.today()
     for plage in plages:
-        if not force and deja.get(plage["code"], date.min) >= plage["fin"]:
+        fin = min(plage["fin"], aujourdhui)
+        if fin < plage["debut"]:
+            report.ignores += 1
+            continue
+        if not force and deja.get(plage["code"], date.min) >= fin:
             report.ignores += 1
             continue
         start = plage["debut"] - timedelta(days=FENETRE_PLUIE_JOURS)
-        end = plage["fin"]
+        end = fin
         try:
             daily = client.daily(plage["latitude"], plage["longitude"], start, end)
         except httpx.HTTPError as exc:

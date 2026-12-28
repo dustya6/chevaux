@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import argparse
 import sys
-from datetime import date
+from datetime import date, timedelta
 from typing import Any, Sequence
 
 from . import db
@@ -20,6 +20,16 @@ def parse_date(value: str) -> date:
         return date.fromisoformat(value)
     except ValueError as exc:
         raise argparse.ArgumentTypeError(f"date invalide: {value}") from exc
+
+
+def positive_int(value: str) -> int:
+    try:
+        entier = int(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"entier attendu: {value}") from exc
+    if entier < 1:
+        raise argparse.ArgumentTypeError(f"valeur positive attendue: {value}")
+    return entier
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -41,6 +51,12 @@ def build_parser() -> argparse.ArgumentParser:
         "ingest-day", parents=[common], help="collecte une journee"
     )
     ingest_day.add_argument("--date", type=parse_date, default=date.today())
+    ingest_day.add_argument(
+        "--days",
+        type=positive_int,
+        default=1,
+        help="nombre de journees consecutives a collecter a partir de --date",
+    )
     _add_collect_options(ingest_day)
 
     backfill = subparsers.add_parser(
@@ -125,11 +141,15 @@ def _run_collection(args: argparse.Namespace, settings: Settings) -> int:
                 with_performances=not args.no_performances,
             )
             if args.command == "ingest-day":
-                _print_report(ingestor.ingest_day(args.date))
-                return 0
-            reports = ingestor.ingest_range(
-                args.start, args.end, on_report=_print_report
-            )
+                if args.days == 1:
+                    _print_report(ingestor.ingest_day(args.date))
+                    return 0
+                fin = args.date + timedelta(days=args.days - 1)
+                reports = ingestor.ingest_range(args.date, fin, on_report=_print_report)
+            else:
+                reports = ingestor.ingest_range(
+                    args.start, args.end, on_report=_print_report
+                )
     errors = sum(len(report.errors) for report in reports)
     print(
         f"termine: {sum(1 for r in reports if not r.skipped)} journees collectees, "

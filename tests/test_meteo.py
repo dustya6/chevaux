@@ -177,6 +177,39 @@ def test_sync_meteo_skips_already_loaded(ingested) -> None:
     assert report.hippodromes == 0
 
 
+def test_sync_meteo_never_asks_for_days_after_today(ingested) -> None:
+    conn = ingested
+    conn.execute("update hippodromes set latitude = 46.13, longitude = 3.42")
+    code = conn.execute("select code from hippodromes limit 1").fetchone()[0]
+    demain = date.today() + timedelta(days=1)
+    for num_course in (41, 42):
+        conn.execute(
+            """insert into courses (date_course, num_reunion, num_course, hippodrome_code, libelle)
+               values (%s, 9, %s, %s, 'PRIX DE DEMAIN')""",
+            (demain, num_course, code),
+        )
+    conn.commit()
+
+    client = StubOpenMeteo()
+    report = sync_meteo(conn, client)
+
+    assert report.hippodromes == 1
+    assert client.calls[0][3] == date.today()
+
+
+def test_sync_meteo_ignores_hippodrome_with_only_future_races(ingested) -> None:
+    conn = ingested
+    conn.execute("update hippodromes set latitude = 46.13, longitude = 3.42")
+    conn.execute("update courses set date_course = %s", (date.today() + timedelta(days=1),))
+    conn.commit()
+
+    client = StubOpenMeteo()
+    report = sync_meteo(conn, client)
+
+    assert client.calls == []
+    assert report.ignores == 1
+
+
 def test_sync_meteo_records_errors(ingested) -> None:
     conn = ingested
     conn.execute("update hippodromes set latitude = 46.13, longitude = 3.42")
