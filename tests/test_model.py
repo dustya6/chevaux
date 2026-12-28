@@ -7,7 +7,7 @@ import pytest
 from hippo import db, model
 
 
-def _course(conn, jour: int, num_course: int) -> int:
+def _course(conn, jour: int, num_course: int, definitive: bool = True) -> int:
     conn.execute(
         "insert into hippodromes (code, libelle_court, libelle_long) values ('VINC', 'Vincennes', 'Vincennes') on conflict (code) do nothing"
     )
@@ -23,10 +23,10 @@ def _course(conn, jour: int, num_course: int) -> int:
         """
         insert into courses (date_course, num_reunion, num_course, hippodrome_code, libelle,
                              discipline, specialite, distance_m, arrivee_definitive)
-        values (%s, 1, %s, 'VINC', 'Prix test', 'TROT', 'TROT_ATTELE', 2700, true)
+        values (%s, 1, %s, 'VINC', 'Prix test', 'TROT', 'TROT_ATTELE', 2700, %s)
         returning id
         """,
-        (date(2024, 1, 1 + jour), num_course),
+        (date(2024, 1, 1 + jour), num_course, definitive),
     ).fetchone()
     return int(row[0])
 
@@ -185,3 +185,16 @@ def test_v_pronostics_classe_les_partants(conn):
     assert [row[0] for row in lignes] == [1, 2, 3]
     assert all(row[2] is not None for row in lignes)
     assert lignes[0][3] >= lignes[1][3] >= lignes[2][3]
+
+
+def test_resultat_non_definitif_n_entre_pas_dans_l_evaluation(conn):
+    course_id = _course(conn, 0, 1, definitive=False)
+    _partant(conn, course_id, 1, "Alpha", 1, 2.0)
+    _partant(conn, course_id, 2, "Beta", 2, 4.0)
+
+    rapport = model.compute(conn)
+
+    assert rapport.courses_avec_resultat == 0
+    assert rapport.courses_marche == 0
+    assert rapport.log_loss_modele is None
+    assert rapport.log_loss_marche is None

@@ -10,6 +10,7 @@ from .config import Settings
 from .geo import NominatimGeocoder, geocode_hippodromes
 from .ingest import DayReport, Ingestor
 from .meteo import OpenMeteoClient, sync_meteo
+from .model import MIN_COURSES_CALIBRATION
 from .model import compute as compute_pronostics
 from .pmu import PmuClient
 
@@ -266,6 +267,12 @@ def _run_pronostics(args: argparse.Namespace, settings: Settings) -> int:
         print(
             f"  log-loss modele={rapport.log_loss_modele} "
             f"marche={rapport.log_loss_marche} sur {rapport.courses_marche} courses"
+        )
+    if not rapport.calibre:
+        print(
+            f"  historique insuffisant : {rapport.courses_avec_resultat} courses avec resultat, "
+            f"{MIN_COURSES_CALIBRATION} necessaires pour calibrer. "
+            "Lancer 'hippo backfill' pour charger le passe."
         )
     return 0
 

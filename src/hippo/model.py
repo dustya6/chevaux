@@ -333,7 +333,7 @@ def compute(conn: Connection, since: date | None = None) -> Rapport:
         probabilites = _softmax([p.score for p in course.partants], rapport.temperature)
         marche = _probas_marche(course.partants)
         gagnant = next((p for p in course.partants if p.place == 1), None)
-        if gagnant is not None and marche:
+        if course.arrivee_definitive and gagnant is not None and marche:
             index = next(i for i, p in enumerate(course.partants) if p.num_pmu == gagnant.num_pmu)
             q = marche.get(gagnant.num_pmu)
             if q is not None:
