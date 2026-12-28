@@ -47,7 +47,7 @@ services:
     profiles: ["proxy"]
     restart: unless-stopped
     environment:
-      DOMAIN: ${DOMAIN:?definis DOMAIN dans deploy/.env}
+      DOMAIN: ${DOMAIN:-localhost}
     ports:
       - "80:80"
       - "443:443"
