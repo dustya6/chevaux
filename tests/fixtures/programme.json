@@ -1,0 +1,878 @@
+{
+ "programme": {
+  "date": 1780351200000,
+  "timezoneOffset": 7200000,
+  "reunions": [
+   {
+    "cached": false,
+    "timezoneOffset": 7200000,
+    "dateReunion": 1780351200000,
+    "numOfficiel": 3,
+    "numOfficielReunionPrecedente": 2,
+    "numOfficielReunionSuivante": 4,
+    "numExterne": 3,
+    "nature": "DIURNE",
+    "hippodrome": {
+     "code": "LSO",
+     "libelleCourt": "LES SABLES D OLONNE",
+     "libelleLong": "HIPPODROME DES SABLES D OLONNE"
+    },
+    "pays": {
+     "code": "FRA",
+     "libelle": "FRANCE"
+    },
+    "courses": [
+     {
+      "cached": false,
+      "arriveeDefinitive": true,
+      "departImminent": false,
+      "timezoneOffset": 7200000,
+      "numReunion": 3,
+      "numExterneReunion": 3,
+      "numOrdre": 1,
+      "numExterne": 1,
+      "heureDepart": 1780392000000,
+      "libelle": "PRIX GENERAL DU POMMEAU",
+      "libelleCourt": "GAL. DU POMMEAU",
+      "montantPrix": 21000,
+      "parcours": "",
+      "distance": 2775,
+      "distanceUnit": "METRE",
+      "corde": "CORDE_GAUCHE",
+      "discipline": "MONTE",
+      "specialite": "TROT_MONTE",
+      "categorieParticularite": "INCONNU",
+      "conditionSexe": "TOUS_CHEVAUX",
+      "nombreDeclaresPartants": 14,
+      "grandPrixNationalTrot": false,
+      "numSocieteMere": 850304,
+      "pariMultiCourses": false,
+      "pariSpecial": false,
+      "montantTotalOffert": 21000,
+      "montantOffert1er": 9450,
+      "montantOffert2eme": 5250,
+      "montantOffert3eme": 2940,
+      "montantOffert4eme": 1680,
+      "montantOffert5eme": 1050,
+      "conditions": "PRIX GENERAL DU POMMEAU Course  4 Course E 21.000. - Monté. - 2.775 mètres. 9.450, 5.250, 2.940, 1.680, 1.050, 420, 210.- alloués par la S.E.T.F. Pour 4 ans, n'ayant pas gagné 22.000. Avantage de poids (voir Conditions Générales).",
+      "numCourseDedoublee": 0,
+      "paris": [
+       {
+        "typePari": "SIMPLE_GAGNANT",
+        "miseBase": 200,
+        "enVente": false,
+        "audience": "NATIONAL",
+        "reportable": true,
+        "misEnPaiement": true,
+        "nbChevauxReglementaire": 1,
+        "ordre": false,
+        "combine": true,
+        "complement": false,
+        "codePari": "SIMPLE_GAGNANT",
+        "spotAutorise": true,
+        "infosJackpot": {
+         "miseBase": 300,
+         "tauxContribution": {
+          "numerateur": 1,
+          "denominateur": 3
+         }
+        }
+       },
+       {
+        "poolId": "ae81fa45-fe6b-4a35-95a3-50420ed6c714",
+        "typePari": "E_SIMPLE_GAGNANT",
+        "miseBase": 100,
+        "miseMax": 3000000,
+        "enVente": false,
+        "audience": "NATIONAL",
+        "cagnotte": 0,
+        "reportable": true,
+        "nbChevauxReglementaire": 1,
+        "ordre": false,
+        "combine": true,
+        "complement": false,
+        "codePari": "E_SIMPLE_GAGNANT",
+        "spotAutorise": true,
+        "infosJackpot": {
+         "miseBase": 150,
+         "tauxContribution": {
+          "numerateur": 1,
+          "denominateur": 3
+         }
+        }
+       },
+       {
+        "typePari": "SIMPLE_PLACE",
+        "miseBase": 200,
+        "enVente": false,
+        "audience": "NATIONAL",
+        "reportable": true,
+        "misEnPaiement": true,
+        "nbChevauxReglementaire": 1,
+        "ordre": false,
+        "combine": true,
+        "complement": false,
+        "codePari": "SIMPLE_PLACE",
+        "spotAutorise": true,
+        "infosJackpot": {
+         "miseBase": 300,
+         "tauxContribution": {
+          "numerateur": 1,
+          "denominateur": 3
+         }
+        }
+       },
+       {
+        "poolId": "6dec15b1-4c82-4416-8c97-9e52e314578d",
+        "typePari": "E_SIMPLE_PLACE",
+        "miseBase": 100,
+        "miseMax": 3000000,
+        "enVente": false,
+        "audience": "NATIONAL",
+        "cagnotte": 0,
+        "reportable": true,
+        "nbChevauxReglementaire": 1,
+        "ordre": false,
+        "combine": true,
+        "complement": false,
+        "codePari": "E_SIMPLE_PLACE",
+        "spotAutorise": true,
+        "infosJackpot": {
+         "miseBase": 150,
+         "tauxContribution": {
+          "numerateur": 1,
+          "denominateur": 3
+         }
+        }
+       },
+       {
+        "typePari": "COUPLE_GAGNANT",
+        "miseBase": 200,
+        "enVente": false,
+        "audience": "NATIONAL",
+        "reportable": true,
+        "misEnPaiement": true,
+        "nbChevauxReglementaire": 2,
+        "ordre": false,
+        "combine": true,
+        "valeursFlexiAutorisees": [
+         50
+        ],
+        "complement": true,
+        "codePari": "COUPLE_GAGNANT",
+        "spotAutorise": true
+       },
+       {
+        "poolId": "456a4019-e18c-4923-a5b7-15b4fda7ccf8",
+        "typePari": "E_COUPLE_GAGNANT",
+        "miseBase": 100,
+        "miseMax": 3000000,
+        "enVente": false,
+        "audience": "NATIONAL",
+        "cagnotte": 0,
+        "reportable": true,
+        "nbChevauxReglementaire": 2,
+        "ordre": false,
+        "combine": true,
+        "complement": true,
+        "codePari": "E_COUPLE_GAGNANT",
+        "spotAutorise": true
+       },
+       {
+        "typePari": "COUPLE_PLACE",
+        "miseBase": 200,
+        "enVente": false,
+        "audience": "NATIONAL",
+        "reportable": true,
+        "misEnPaiement": true,
+        "nbChevauxReglementaire": 2,
+        "ordre": false,
+        "combine": true,
+        "valeursFlexiAutorisees": [
+         50
+        ],
+        "complement": true,
+        "codePari": "COUPLE_PLACE",
+        "spotAutorise": true
+       },
+       {
+        "poolId": "b9f02850-1c74-41ae-b741-70bd763da4d4",
+        "typePari": "E_COUPLE_PLACE",
+        "miseBase": 100,
+        "miseMax": 3000000,
+        "enVente": false,
+        "audience": "NATIONAL",
+        "cagnotte": 0,
+        "reportable": true,
+        "nbChevauxReglementaire": 2,
+        "ordre": false,
+        "combine": true,
+        "complement": true,
+        "codePari": "E_COUPLE_PLACE",
+        "spotAutorise": true
+       },
+       {
+        "typePari": "DEUX_SUR_QUATRE",
+        "miseBase": 300,
+        "enVente": false,
+        "audience": "NATIONAL",
+        "reportable": true,
+        "misEnPaiement": true,
+        "nbChevauxReglementaire": 2,
+        "ordre": false,
+        "combine": true,
+        "valeursFlexiAutorisees": [
+         25,
+         50
+        ],
+        "complement": true,
+        "codePari": "DEUX_SUR_QUATRE",
+        "spotAutorise": true,
+        "infosJackpot": {
+         "miseBase": 400,
+         "tauxContribution": {
+          "numerateur": 1,
+          "denominateur": 4
+         }
+        }
+       },
+       {
+        "poolId": "54ca4d25-66b4-4c29-aa39-4c8850528a30",
+        "typePari": "E_DEUX_SUR_QUATRE",
+        "miseBase": 300,
+        "miseMax": 3000000,
+        "enVente": false,
+        "audience": "NATIONAL",
+        "cagnotte": 0,
+        "reportable": true,
+        "nbChevauxReglementaire": 2,
+        "ordre": false,
+        "combine": true,
+        "valeursFlexiAutorisees": [
+         50
+        ],
+        "complement": true,
+        "codePari": "E_DEUX_SUR_QUATRE",
+        "spotAutorise": true,
+        "infosJackpot": {
+         "miseBase": 400,
+         "tauxContribution": {
+          "numerateur": 1,
+          "denominateur": 4
+         }
+        }
+       },
+       {
+        "typePari": "TRIO",
+        "miseBase": 200,
+        "enVente": false,
+        "audience": "NATIONAL",
+        "reportable": false,
+        "misEnPaiement": true,
+        "nbChevauxReglementaire": 3,
+        "ordre": false,
+        "combine": true,
+        "valeursFlexiAutorisees": [
+         50
+        ],
+        "complement": true,
+        "codePari": "TRIO",
+        "spotAutorise": true
+       },
+       {
+        "poolId": "2f96fdbe-0949-4dd1-8da2-646b330ae411",
+        "typePari": "E_TRIO",
+        "miseBase": 100,
+        "miseMax": 3000000,
+        "enVente": false,
+        "audience": "NATIONAL",
+        "cagnotte": 0,
+        "reportable": false,
+        "nbChevauxReglementaire": 3,
+        "ordre": false,
+        "combine": true,
+        "complement": true,
+        "codePari": "E_TRIO",
+        "spotAutorise": true
+       },
+       {
+        "typePari": "MULTI",
+        "miseBase": 300,
+        "enVente": false,
+        "audience": "NATIONAL",
+        "reportable": false,
+        "misEnPaiement": true,
+        "nbChevauxReglementaire": 4,
+        "ordre": false,
+        "combine": true,
+        "valeursFlexiAutorisees": [
+         25,
+         50
+        ],
+        "valeursRisqueAutorisees": [
+         4,
+         5,
+         6,
+         7
+        ],
+        "complement": false,
+        "codePari": "MULTI",
+        "spotAutorise": true
+       },
+       {
+        "poolId": "6b962e02-d0c0-427f-8d40-5292ff435d4e",
+        "typePari": "E_MULTI",
+        "miseBase": 300,
+        "miseMax": 3000000,
+        "enVente": false,
+        "audience": "NATIONAL",
+        "cagnotte": 0,
+        "reportable": false,
+        "nbChevauxReglementaire": 4,
+        "ordre": false,
+        "combine": true,
+        "valeursFlexiAutorisees": [
+         50
+        ],
+        "valeursRisqueAutorisees": [
+         4,
+         5,
+         6,
+         7
+        ],
+        "complement": false,
+        "codePari": "E_MULTI",
+        "spotAutorise": true
+       },
+       {
+        "typePari": "REPORT_PLUS",
+        "enVente": false,
+        "reportable": false,
+        "nbChevauxReglementaire": 1,
+        "ordre": false,
+        "combine": false,
+        "complement": false,
+        "codePari": "REPORT_PLUS",
+        "spotAutorise": false
+       },
+       {
+        "poolId": "92dbf2a7-222e-4b94-a193-d17a1eb95670",
+        "typePari": "E_REPORT_PLUS",
+        "miseBase": 100,
+        "miseMax": 3000000,
+        "enVente": false,
+        "audience": "NATIONAL",
+        "reportable": false,
+        "nbChevauxReglementaire": 1,
+        "ordre": false,
+        "combine": false,
+        "complement": false,
+        "codePari": "E_REPORT_PLUS",
+        "spotAutorise": false
+       }
+      ],
+      "statut": "FIN_COURSE",
+      "categorieStatut": "ARRIVEE",
+      "dureeCourse": 208730,
+      "participants": [],
+      "ecuries": [],
+      "incidents": [
+       {
+        "type": "DISQUALIFIE_POUR_ALLURE_IRREGULIERE",
+        "numeroParticipants": [
+         5,
+         8,
+         14
+        ]
+       }
+      ],
+      "rapportsDefinitifsDisponibles": true,
+      "isArriveeDefinitive": true,
+      "isDepartImminent": false,
+      "isDepartAJPlusUn": false,
+      "cagnottes": [],
+      "pronosticsExpires": true,
+      "replayDisponible": true,
+      "hippodrome": {
+       "codeHippodrome": "LSO",
+       "libelleCourt": "LES SABLES D OLONNE",
+       "libelleLong": "HIPPODROME DES SABLES D OLONNE",
+       "codeParcours": "2775"
+      },
+      "epcPourTousParis": true,
+      "courseTrackee": false,
+      "courseExclusiveInternet": false,
+      "formuleChampLibreIndisponible": false,
+      "hasEParis": true,
+      "ordreArrivee": [
+       [
+        6
+       ],
+       [
+        7
+       ],
+       [
+        10
+       ],
+       [
+        4
+       ],
+       [
+        9
+       ],
+       [
+        11
+       ],
+       [
+        12
+       ],
+       [
+        3
+       ],
+       [
+        13
+       ],
+       [
+        2
+       ],
+       [
+        1
+       ]
+      ]
+     },
+     {
+      "cached": false,
+      "arriveeDefinitive": true,
+      "departImminent": false,
+      "timezoneOffset": 7200000,
+      "numReunion": 3,
+      "numExterneReunion": 3,
+      "numOrdre": 2,
+      "numExterne": 2,
+      "heureDepart": 1780393860000,
+      "libelle": "PRIX AUBRION DU GERS",
+      "libelleCourt": "AUBRION DU GERS",
+      "montantPrix": 18000,
+      "parcours": "",
+      "distance": 2775,
+      "distanceUnit": "METRE",
+      "corde": "CORDE_GAUCHE",
+      "discipline": "ATTELE",
+      "specialite": "TROT_ATTELE",
+      "categorieParticularite": "INCONNU",
+      "conditionSexe": "MALES_ET_HONGRES",
+      "nombreDeclaresPartants": 11,
+      "grandPrixNationalTrot": false,
+      "numSocieteMere": 850301,
+      "pariMultiCourses": false,
+      "pariSpecial": false,
+      "montantTotalOffert": 18000,
+      "montantOffert1er": 8100,
+      "montantOffert2eme": 4500,
+      "montantOffert3eme": 2520,
+      "montantOffert4eme": 1440,
+      "montantOffert5eme": 900,
+      "conditions": "PRIX AUBRION DU GERS Course  1 Course F 18.000. - Attelé, mâles. - 2.775 mètres. 8.100, 4.500, 2.520, 1.440, 900, 360, 180.- alloués par la S.E.T.F. Pour poulains entiers et hongres de 3 ans, n'ayant pas gagné 5.100.",
+      "numCourseDedoublee": 0,
+      "paris": [
+       {
+        "typePari": "SIMPLE_GAGNANT",
+        "miseBase": 200,
+        "enVente": false,
+        "audience": "NATIONAL",
+        "reportable": true,
+        "misEnPaiement": true,
+        "nbChevauxReglementaire": 1,
+        "ordre": false,
+        "combine": true,
+        "complement": false,
+        "codePari": "SIMPLE_GAGNANT",
+        "spotAutorise": true,
+        "infosJackpot": {
+         "miseBase": 300,
+         "tauxContribution": {
+          "numerateur": 1,
+          "denominateur": 3
+         }
+        }
+       },
+       {
+        "poolId": "cd4cc363-c117-43c2-ba66-d52741b7cb6a",
+        "typePari": "E_SIMPLE_GAGNANT",
+        "miseBase": 100,
+        "miseMax": 3000000,
+        "enVente": false,
+        "audience": "NATIONAL",
+        "cagnotte": 0,
+        "reportable": true,
+        "nbChevauxReglementaire": 1,
+        "ordre": false,
+        "combine": true,
+        "complement": false,
+        "codePari": "E_SIMPLE_GAGNANT",
+        "spotAutorise": true,
+        "infosJackpot": {
+         "miseBase": 150,
+         "tauxContribution": {
+          "numerateur": 1,
+          "denominateur": 3
+         }
+        }
+       },
+       {
+        "typePari": "SIMPLE_PLACE",
+        "miseBase": 200,
+        "enVente": false,
+        "audience": "NATIONAL",
+        "reportable": true,
+        "misEnPaiement": true,
+        "nbChevauxReglementaire": 1,
+        "ordre": false,
+        "combine": true,
+        "complement": false,
+        "codePari": "SIMPLE_PLACE",
+        "spotAutorise": true,
+        "infosJackpot": {
+         "miseBase": 300,
+         "tauxContribution": {
+          "numerateur": 1,
+          "denominateur": 3
+         }
+        }
+       },
+       {
+        "poolId": "ac378b2b-26bf-4ad0-9d43-4cae6d4c66a5",
+        "typePari": "E_SIMPLE_PLACE",
+        "miseBase": 100,
+        "miseMax": 3000000,
+        "enVente": false,
+        "audience": "NATIONAL",
+        "cagnotte": 0,
+        "reportable": true,
+        "nbChevauxReglementaire": 1,
+        "ordre": false,
+        "combine": true,
+        "complement": false,
+        "codePari": "E_SIMPLE_PLACE",
+        "spotAutorise": true,
+        "infosJackpot": {
+         "miseBase": 150,
+         "tauxContribution": {
+          "numerateur": 1,
+          "denominateur": 3
+         }
+        }
+       },
+       {
+        "typePari": "COUPLE_GAGNANT",
+        "miseBase": 200,
+        "enVente": false,
+        "audience": "NATIONAL",
+        "reportable": true,
+        "misEnPaiement": true,
+        "nbChevauxReglementaire": 2,
+        "ordre": false,
+        "combine": true,
+        "valeursFlexiAutorisees": [
+         50
+        ],
+        "complement": true,
+        "codePari": "COUPLE_GAGNANT",
+        "spotAutorise": true
+       },
+       {
+        "poolId": "c9e55286-09ba-454c-aa77-67183a48df7d",
+        "typePari": "E_COUPLE_GAGNANT",
+        "miseBase": 100,
+        "miseMax": 3000000,
+        "enVente": false,
+        "audience": "NATIONAL",
+        "cagnotte": 0,
+        "reportable": true,
+        "nbChevauxReglementaire": 2,
+        "ordre": false,
+        "combine": true,
+        "complement": true,
+        "codePari": "E_COUPLE_GAGNANT",
+        "spotAutorise": true
+       },
+       {
+        "typePari": "COUPLE_PLACE",
+        "miseBase": 200,
+        "enVente": false,
+        "audience": "NATIONAL",
+        "reportable": true,
+        "misEnPaiement": true,
+        "nbChevauxReglementaire": 2,
+        "ordre": false,
+        "combine": true,
+        "valeursFlexiAutorisees": [
+         50
+        ],
+        "complement": true,
+        "codePari": "COUPLE_PLACE",
+        "spotAutorise": true
+       },
+       {
+        "poolId": "26c097a3-3749-46f5-abeb-2d053c817dd0",
+        "typePari": "E_COUPLE_PLACE",
+        "miseBase": 100,
+        "miseMax": 3000000,
+        "enVente": false,
+        "audience": "NATIONAL",
+        "cagnotte": 0,
+        "reportable": true,
+        "nbChevauxReglementaire": 2,
+        "ordre": false,
+        "combine": true,
+        "complement": true,
+        "codePari": "E_COUPLE_PLACE",
+        "spotAutorise": true
+       },
+       {
+        "typePari": "DEUX_SUR_QUATRE",
+        "miseBase": 300,
+        "enVente": false,
+        "audience": "NATIONAL",
+        "reportable": true,
+        "misEnPaiement": true,
+        "nbChevauxReglementaire": 2,
+        "ordre": false,
+        "combine": true,
+        "valeursFlexiAutorisees": [
+         25,
+         50
+        ],
+        "complement": true,
+        "codePari": "DEUX_SUR_QUATRE",
+        "spotAutorise": true,
+        "infosJackpot": {
+         "miseBase": 400,
+         "tauxContribution": {
+          "numerateur": 1,
+          "denominateur": 4
+         }
+        }
+       },
+       {
+        "poolId": "f0a3a63b-462a-4913-a04a-56311a9b088c",
+        "typePari": "E_DEUX_SUR_QUATRE",
+        "miseBase": 300,
+        "miseMax": 3000000,
+        "enVente": false,
+        "audience": "NATIONAL",
+        "cagnotte": 0,
+        "reportable": true,
+        "nbChevauxReglementaire": 2,
+        "ordre": false,
+        "combine": true,
+        "valeursFlexiAutorisees": [
+         50
+        ],
+        "complement": true,
+        "codePari": "E_DEUX_SUR_QUATRE",
+        "spotAutorise": true,
+        "infosJackpot": {
+         "miseBase": 400,
+         "tauxContribution": {
+          "numerateur": 1,
+          "denominateur": 4
+         }
+        }
+       },
+       {
+        "typePari": "TRIO",
+        "miseBase": 200,
+        "enVente": false,
+        "audience": "NATIONAL",
+        "reportable": false,
+        "misEnPaiement": true,
+        "nbChevauxReglementaire": 3,
+        "ordre": false,
+        "combine": true,
+        "valeursFlexiAutorisees": [
+         50
+        ],
+        "complement": true,
+        "codePari": "TRIO",
+        "spotAutorise": true
+       },
+       {
+        "poolId": "d7b24d1d-b508-4f2a-96d5-a00c1897cb36",
+        "typePari": "E_TRIO",
+        "miseBase": 100,
+        "miseMax": 3000000,
+        "enVente": false,
+        "audience": "NATIONAL",
+        "cagnotte": 0,
+        "reportable": false,
+        "nbChevauxReglementaire": 3,
+        "ordre": false,
+        "combine": true,
+        "complement": true,
+        "codePari": "E_TRIO",
+        "spotAutorise": true
+       },
+       {
+        "typePari": "MINI_MULTI",
+        "miseBase": 300,
+        "enVente": false,
+        "audience": "NATIONAL",
+        "reportable": false,
+        "misEnPaiement": true,
+        "nbChevauxReglementaire": 4,
+        "ordre": false,
+        "combine": true,
+        "valeursFlexiAutorisees": [
+         25,
+         50
+        ],
+        "valeursRisqueAutorisees": [
+         4,
+         5,
+         6
+        ],
+        "complement": false,
+        "codePari": "MINI_MULTI",
+        "spotAutorise": true
+       },
+       {
+        "poolId": "d409f8fd-88fe-4ccb-a848-3c516298e047",
+        "typePari": "E_MINI_MULTI",
+        "miseBase": 300,
+        "miseMax": 3000000,
+        "enVente": false,
+        "audience": "NATIONAL",
+        "cagnotte": 0,
+        "reportable": false,
+        "nbChevauxReglementaire": 4,
+        "ordre": false,
+        "combine": true,
+        "valeursFlexiAutorisees": [
+         50
+        ],
+        "valeursRisqueAutorisees": [
+         4,
+         5,
+         6
+        ],
+        "complement": false,
+        "codePari": "E_MINI_MULTI",
+        "spotAutorise": true
+       },
+       {
+        "typePari": "REPORT_PLUS",
+        "enVente": false,
+        "reportable": false,
+        "nbChevauxReglementaire": 1,
+        "ordre": false,
+        "combine": false,
+        "complement": false,
+        "codePari": "REPORT_PLUS",
+        "spotAutorise": false
+       },
+       {
+        "poolId": "92dbf2a7-222e-4b94-a193-d17a1eb95670",
+        "typePari": "E_REPORT_PLUS",
+        "miseBase": 100,
+        "miseMax": 3000000,
+        "enVente": false,
+        "audience": "NATIONAL",
+        "reportable": false,
+        "nbChevauxReglementaire": 1,
+        "ordre": false,
+        "combine": false,
+        "complement": false,
+        "codePari": "E_REPORT_PLUS",
+        "spotAutorise": false
+       }
+      ],
+      "statut": "FIN_COURSE",
+      "categorieStatut": "ARRIVEE",
+      "dureeCourse": 220270,
+      "participants": [],
+      "ecuries": [],
+      "incidents": [
+       {
+        "type": "NON_PARTANT",
+        "numeroParticipants": [
+         2
+        ]
+       },
+       {
+        "type": "DISQUALIFIE_POUR_ALLURE_IRREGULIERE",
+        "numeroParticipants": [
+         1,
+         5,
+         6,
+         7
+        ]
+       }
+      ],
+      "rapportsDefinitifsDisponibles": true,
+      "isArriveeDefinitive": true,
+      "isDepartImminent": false,
+      "isDepartAJPlusUn": false,
+      "cagnottes": [],
+      "pronosticsExpires": true,
+      "replayDisponible": true,
+      "hippodrome": {
+       "codeHippodrome": "LSO",
+       "libelleCourt": "LES SABLES D OLONNE",
+       "libelleLong": "HIPPODROME DES SABLES D OLONNE",
+       "codeParcours": "2775"
+      },
+      "epcPourTousParis": true,
+      "courseTrackee": false,
+      "courseExclusiveInternet": false,
+      "formuleChampLibreIndisponible": false,
+      "hasEParis": true,
+      "ordreArrivee": [
+       [
+        8
+       ],
+       [
+        9
+       ],
+       [
+        10
+       ],
+       [
+        3
+       ],
+       [
+        11
+       ],
+       [
+        4
+       ]
+      ]
+     }
+    ],
+    "audience": "NATIONAL",
+    "statut": "TERMINEE",
+    "disciplinesMere": [
+     "TROT"
+    ],
+    "specialites": [
+     "TROT_MONTE",
+     "TROT_ATTELE"
+    ],
+    "derniereReunion": false,
+    "parisEvenement": [],
+    "meteo": {
+     "datePrevision": 1780384500000,
+     "nebulositeCode": "P5",
+     "nebulositeLibelleCourt": "Très Nuageux",
+     "nebulositeLibelleLong": "Les nuages l'emporteront et les éclaircies restront rares.",
+     "temperature": 19,
+     "forceVent": 31,
+     "directionVent": "O"
+    },
+    "offresInternet": false,
+    "cagnottes": [],
+    "reportPlusFpaMax": 20
+   }
+  ]
+ }
+}

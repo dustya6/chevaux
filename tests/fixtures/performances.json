@@ -1,0 +1,230 @@
+{
+ "allure": "TROT",
+ "participants": [
+  {
+   "numPmu": 1,
+   "nomCheval": "MAYA D'ECHAL",
+   "coursesCourues": [
+    {
+     "date": 1778709600000,
+     "timezoneOffset": 7200000,
+     "hippodrome": "Nantes",
+     "nomPrix": "PRIX DE LIGNE",
+     "discipline": "ATTELE",
+     "allocation": 21000,
+     "distance": 3000,
+     "nbParticipants": 12,
+     "tempsDuPremier": 22754,
+     "participants": [
+      {
+       "numPmu": null,
+       "place": {
+        "place": 1,
+        "rawValue": null,
+        "statusArrivee": "PLACE"
+       },
+       "nomCheval": "MELODICA BELLA",
+       "nomJockey": "A. WIELS",
+       "poidsJockey": null,
+       "corde": null,
+       "distanceAvecPrecedent": null,
+       "itsHim": false,
+       "reductionKilometrique": 7520,
+       "distanceParcourue": 3025,
+       "oeillere": null
+      },
+      {
+       "numPmu": null,
+       "place": {
+        "place": 2,
+        "rawValue": null,
+        "statusArrivee": "PLACE"
+       },
+       "nomCheval": "MISTER LOVE JULMA",
+       "nomJockey": "GUILLAUME MARTIN",
+       "poidsJockey": null,
+       "corde": null,
+       "distanceAvecPrecedent": null,
+       "itsHim": false,
+       "reductionKilometrique": 7550,
+       "distanceParcourue": 3025,
+       "oeillere": null
+      },
+      {
+       "numPmu": null,
+       "place": {
+        "place": 3,
+        "rawValue": null,
+        "statusArrivee": "PLACE"
+       },
+       "nomCheval": "MEPHISTONS DIDJEAP",
+       "nomJockey": "MARTIAL VIEL",
+       "poidsJockey": null,
+       "corde": null,
+       "distanceAvecPrecedent": null,
+       "itsHim": false,
+       "reductionKilometrique": 7560,
+       "distanceParcourue": 3025,
+       "oeillere": null
+      },
+      {
+       "numPmu": null,
+       "place": {
+        "place": 4,
+        "rawValue": null,
+        "statusArrivee": "PLACE"
+       },
+       "nomCheval": "MIRACLE D'ALEXIANE",
+       "nomJockey": "E. RAFFIN",
+       "poidsJockey": null,
+       "corde": null,
+       "distanceAvecPrecedent": null,
+       "itsHim": false,
+       "reductionKilometrique": 7640,
+       "distanceParcourue": 3000,
+       "oeillere": null
+      },
+      {
+       "numPmu": null,
+       "place": {
+        "place": 5,
+        "rawValue": null,
+        "statusArrivee": "PLACE"
+       },
+       "nomCheval": "MAGICO",
+       "nomJockey": "ANTOINE BOUTIN",
+       "poidsJockey": null,
+       "corde": null,
+       "distanceAvecPrecedent": null,
+       "itsHim": false,
+       "reductionKilometrique": 7690,
+       "distanceParcourue": 3000,
+       "oeillere": null
+      },
+      {
+       "numPmu": null,
+       "place": {
+        "place": null,
+        "rawValue": null,
+        "statusArrivee": "DISQUALIFIE"
+       },
+       "nomCheval": "MAYA D'ECHAL",
+       "nomJockey": "A. BARRIER",
+       "poidsJockey": null,
+       "corde": null,
+       "distanceAvecPrecedent": null,
+       "itsHim": true,
+       "reductionKilometrique": null,
+       "distanceParcourue": 3000,
+       "oeillere": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "numPmu": 2,
+   "nomCheval": "MUST BE WELL",
+   "coursesCourues": [
+    {
+     "date": 1779141600000,
+     "timezoneOffset": 7200000,
+     "hippodrome": "Argentan",
+     "nomPrix": "PRIX DES HIBISCUS",
+     "discipline": "MONTE",
+     "allocation": 21000,
+     "distance": 2875,
+     "nbParticipants": 11,
+     "tempsDuPremier": 21974,
+     "participants": [
+      {
+       "numPmu": null,
+       "place": {
+        "place": 1,
+        "rawValue": null,
+        "statusArrivee": "PLACE"
+       },
+       "nomCheval": "MILORD DE LA FONTE",
+       "nomJockey": "A. COLLETTE",
+       "poidsJockey": null,
+       "corde": null,
+       "distanceAvecPrecedent": null,
+       "itsHim": false,
+       "reductionKilometrique": 7640,
+       "distanceParcourue": 2875,
+       "oeillere": null
+      },
+      {
+       "numPmu": null,
+       "place": {
+        "place": 2,
+        "rawValue": null,
+        "statusArrivee": "PLACE"
+       },
+       "nomCheval": "MICHIGAN BLUE",
+       "nomJockey": "J. MAILLARD",
+       "poidsJockey": null,
+       "corde": null,
+       "distanceAvecPrecedent": null,
+       "itsHim": false,
+       "reductionKilometrique": 7700,
+       "distanceParcourue": 2875,
+       "oeillere": null
+      },
+      {
+       "numPmu": null,
+       "place": {
+        "place": 3,
+        "rawValue": null,
+        "statusArrivee": "PLACE"
+       },
+       "nomCheval": "MON DE CHEVALERIE",
+       "nomJockey": "Mlle ALEXIANE LEPAGE",
+       "poidsJockey": null,
+       "corde": null,
+       "distanceAvecPrecedent": null,
+       "itsHim": false,
+       "reductionKilometrique": 7800,
+       "distanceParcourue": 2875,
+       "oeillere": null
+      },
+      {
+       "numPmu": null,
+       "place": {
+        "place": 4,
+        "rawValue": null,
+        "statusArrivee": "PLACE"
+       },
+       "nomCheval": "MILORD DREAM",
+       "nomJockey": "W. DERSOIR-HABIB",
+       "poidsJockey": null,
+       "corde": null,
+       "distanceAvecPrecedent": null,
+       "itsHim": false,
+       "reductionKilometrique": 8010,
+       "distanceParcourue": 2875,
+       "oeillere": null
+      },
+      {
+       "numPmu": null,
+       "place": {
+        "place": 5,
+        "rawValue": null,
+        "statusArrivee": "PLACE"
+       },
+       "nomCheval": "MUST BE WELL",
+       "nomJockey": "J. FERRON",
+       "poidsJockey": null,
+       "corde": null,
+       "distanceAvecPrecedent": null,
+       "itsHim": true,
+       "reductionKilometrique": 8170,
+       "distanceParcourue": 2875,
+       "oeillere": null
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

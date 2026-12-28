@@ -1,0 +1,179 @@
+from __future__ import annotations
+
+from datetime import date
+
+from hippo import db
+from hippo.ingest import Ingestor
+from hippo.pmu import PmuError
+
+
+class StubClient:
+    def __init__(self, programme, participants, performances, error: Exception | None = None):
+        self._programme = programme
+        self._participants = participants
+        self._performances = performances
+        self._error = error
+
+    def programme(self, day: date):
+        return self._programme
+
+    def participants(self, day: date, num_reunion: int, num_course: int):
+        if self._error is not None:
+            raise self._error
+        return self._participants
+
+    def performances(self, day: date, num_reunion: int, num_course: int):
+        if self._error is not None:
+            raise self._error
+        return self._performances
+
+
+DAY = date(2026, 6, 2)
+
+
+def scalar(conn, sql: str, params=None):
+    return conn.execute(sql, params).fetchone()[0]
+
+
+def test_init_db_is_idempotent(conn) -> None:
+    db.init_db(conn)
+    db.init_db(conn)
+    assert scalar(conn, "select count(*) from courses") == 0
+
+
+def test_ingest_day_loads_courses_partants_and_performances(
+    conn, programme_payload, participants_payload, performances_payload
+) -> None:
+    client = StubClient(programme_payload, participants_payload["participants"], performances_payload)
+    ingestor = Ingestor(conn, client, trot_france_only=True, with_performances=True)
+
+    report = ingestor.ingest_day(DAY)
+
+    assert report.skipped is False
+    assert report.errors == []
+    assert report.reunions == 1
+    assert report.courses == len(programme_payload["reunions"][0]["courses"])
+    assert report.partants == len(programme_payload["reunions"][0]["courses"]) * 3
+    assert scalar(conn, "select count(*) from chevaux") == 3
+    assert scalar(conn, "select count(*) from partants") == report.partants
+    assert scalar(conn, "select count(*) from courses") == report.courses
+    assert scalar(conn, "select count(*) from reunions") == 1
+    assert scalar(conn, "select count(*) from hippodromes") == 1
+
+
+def test_ingest_is_idempotent(
+    conn, programme_payload, participants_payload, performances_payload
+) -> None:
+    client = StubClient(programme_payload, participants_payload["participants"], performances_payload)
+    ingestor = Ingestor(conn, client, trot_france_only=True, with_performances=True)
+    ingestor.ingest_day(DAY)
+    counts = [
+        scalar(conn, "select count(*) from courses"),
+        scalar(conn, "select count(*) from partants"),
+        scalar(conn, "select count(*) from chevaux"),
+        scalar(conn, "select count(*) from performances"),
+    ]
+    ingestor.ingest_day(DAY)
+    assert counts == [
+        scalar(conn, "select count(*) from courses"),
+        scalar(conn, "select count(*) from partants"),
+        scalar(conn, "select count(*) from chevaux"),
+        scalar(conn, "select count(*) from performances"),
+    ]
+
+
+def test_results_are_stored(
+    conn, programme_payload, participants_payload, performances_payload
+) -> None:
+    client = StubClient(programme_payload, participants_payload["participants"], performances_payload)
+    Ingestor(conn, client, trot_france_only=True, with_performances=True).ingest_day(DAY)
+
+    assert scalar(conn, "select count(*) from courses where arrivee_definitive") >= 1
+    assert scalar(conn, "select count(*) from partants where place is not null") > 0
+    assert scalar(conn, "select count(*) from partants where cote_direct is not null") >= 0
+    assert scalar(conn, "select count(*) from partants where reduction_km_ms is not null") > 0
+    assert scalar(conn, "select count(*) from v_trot_france") == scalar(
+        conn, "select count(*) from courses"
+    )
+
+
+def test_performances_link_to_chevaux(
+    conn, programme_payload, participants_payload, performances_payload
+) -> None:
+    client = StubClient(programme_payload, participants_payload["participants"], performances_payload)
+    Ingestor(conn, client, trot_france_only=True, with_performances=True).ingest_day(DAY)
+
+    names = {partant["nom"] for partant in participants_payload["participants"]}
+    expected = sum(
+        1 for entry in performances_payload["participants"] if entry["nomCheval"] in names
+    )
+    linked = scalar(conn, "select count(*) from performances where cheval_id is not null")
+    assert linked == expected
+    assert scalar(conn, "select count(*) from performances where reduction_km_ms is not null") > 0
+
+
+def test_stats_views_return_data(
+    conn, programme_payload, participants_payload, performances_payload
+) -> None:
+    client = StubClient(programme_payload, participants_payload["participants"], performances_payload)
+    Ingestor(conn, client, trot_france_only=True, with_performances=True).ingest_day(DAY)
+
+    assert scalar(conn, "select count(*) from v_stats_drivers") > 0
+    assert scalar(conn, "select count(*) from v_stats_entraineurs") > 0
+    assert scalar(conn, "select count(*) from v_stats_chevaux") > 0
+    assert scalar(conn, "select count(*) from v_stats_deferrage") > 0
+    assert scalar(conn, "select count(*) from v_partants_courses") > 0
+
+
+def test_foreign_reunions_are_skipped(
+    conn, programme_payload, participants_payload, performances_payload
+) -> None:
+    foreign = {
+        "date": programme_payload["date"],
+        "reunions": [
+            {
+                **programme_payload["reunions"][0],
+                "pays": {"code": "CHI", "libelle": "CHILI"},
+            }
+        ],
+    }
+    client = StubClient(foreign, participants_payload["participants"], performances_payload)
+    report = Ingestor(conn, client, trot_france_only=True).ingest_day(DAY)
+
+    assert report.courses == 0
+    assert scalar(conn, "select count(*) from courses") == 0
+
+
+def test_empty_programme_is_reported_as_skipped(conn) -> None:
+    client = StubClient(None, [], None)
+    report = Ingestor(conn, client, trot_france_only=True).ingest_day(date(2026, 12, 31))
+
+    assert report.skipped is True
+    assert report.courses == 0
+
+
+def test_collection_errors_are_captured(
+    conn, programme_payload, participants_payload, performances_payload
+) -> None:
+
+    client = StubClient(
+        programme_payload,
+        participants_payload["participants"],
+        performances_payload,
+        error=PmuError("panne simulee"),
+    )
+    report = Ingestor(conn, client, trot_france_only=True).ingest_day(DAY)
+
+    assert report.errors
+    assert report.courses >= 1
+    assert report.partants == 0
+
+
+def test_date_range_covers_bounds() -> None:
+    from hippo.ingest import date_range
+
+    days = list(date_range(date(2026, 1, 1), date(2026, 1, 4)))
+    assert len(days) == 4
+    assert days[0] == date(2026, 1, 1)
+    assert days[-1] == date(2026, 1, 4)
+    assert list(date_range(date(2026, 1, 2), date(2026, 1, 1))) == []
