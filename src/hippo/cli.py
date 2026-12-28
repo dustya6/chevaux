@@ -260,13 +260,17 @@ def _run_pronostics(args: argparse.Namespace, settings: Settings) -> int:
     etat = "calibre" if rapport.calibre else "non calibre (historique insuffisant)"
     print(
         f"pronostics: {rapport.courses} courses, {rapport.partants} partants, "
-        f"temperature={rapport.temperature} ({etat}), "
         f"{rapport.courses_avec_resultat} courses avec resultat"
+    )
+    print(
+        f"  temperature={rapport.temperature} ajustee sur "
+        f"{rapport.echantillons_ajustement} courses ({etat})"
     )
     if rapport.log_loss_modele is not None:
         print(
-            f"  log-loss modele={rapport.log_loss_modele} "
-            f"marche={rapport.log_loss_marche} sur {rapport.courses_marche} courses"
+            f"  log-loss sur {rapport.courses_marche} courses hors ajustement : "
+            f"modele={rapport.log_loss_modele} marche={rapport.log_loss_marche} "
+            f"uniforme={rapport.log_loss_uniforme}"
         )
     if not rapport.calibre:
         print(

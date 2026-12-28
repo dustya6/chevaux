@@ -184,26 +184,36 @@ cheval, d'un driver ou d'un entraîneur ne contiennent que les courses stricteme
 Un cheval qui gagne à J n'améliore donc pas sa propre probabilité à J. Un test dédié
 (`tests/test_model.py::test_compute_sans_fuite_temporelle`) verrouille cette propriété.
 
-### Calibration
+### Calibration, hors échantillon
 
-La température du softmax est ajustée par maximum de vraisemblance, mais **seulement** quand au
-moins 300 courses avec résultat sont disponibles. En dessous, la température reste à 1 et
-`calibre = false` : l'interface affiche alors un avertissement au lieu de laisser croire à une
-probabilité fiable.
+La température du softmax est ajustée par maximum de vraisemblance sur les **70 % de courses les
+plus anciennes**, puis appliquée à toutes les probabilités publiées. Elle amortit la confiance
+brute des scores : sans elle, le modèle se trompe avec assurance et fait **pire que le hasard**
+quand l'historique est court — défaut constaté en production sur 288 courses,
+`modele=2.75` contre `uniforme=2.60`.
+
+L'ajustement est toujours appliqué dès 50 courses, mais le drapeau `calibre` n'est vrai qu'à
+partir de 300 courses d'ajustement. En dessous, l'interface affiche un avertissement au lieu de
+laisser croire à une probabilité fiable.
 
 ### Évaluation
 
-Chaque exécution affiche la log loss du modèle et celle du marché (probabilité implicite des
-cotes PMU, normalisée) sur les mêmes courses :
+La log loss est mesurée sur les **30 % de courses les plus récentes**, jamais sur celles qui ont
+servi à ajuster la température, et elle est comparée à deux références :
 
 ```
-pronostics: 2880 courses, 34 560 partants, temperature=3.71 (calibre), 2880 courses avec resultat
-  log-loss modele=2.32 marche=2.07 sur 2880 courses
+pronostics: 294 courses, 3966 partants, 289 courses avec resultat
+  temperature=12.4 ajustee sur 201 courses (non calibre (historique insuffisant))
+  log-loss sur 87 courses hors ajustement : modele=2.58 marche=1.94 uniforme=2.60
 ```
 
-Le marché gagne la plupart du temps, et c'est attendu : les cotes agrègent toute l'information
-disponible, y compris celle que le modèle ignore. La colonne `valeur` (`probabilite - proba_marche`)
-n'est pas une prédiction de gain, seulement un signalement d'écart, affiché comme tel.
+- `marche` : la probabilité implicite des cotes PMU, normalisée.
+- `uniforme` : la même chance pour tous les partants, `log(nb_partants)`.
+
+Le modèle doit rester **sous** `uniforme`, sinon il n'apporte rien et il faut le corriger, pas le
+publier. Il reste presque toujours au-dessus de `marche` : les cotes agrègent toute l'information
+disponible, y compris celle que ces sept caractéristiques ignorent. La colonne `valeur`
+(`probabilite - proba_marche`) n'est pas une prédiction de gain, seulement un signalement d'écart.
 
 ## Interface web
 

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
@@ -17,7 +17,7 @@ def _course(conn, jour: int, num_course: int, definitive: bool = True) -> int:
         values (%s, 1, 'VINC', 'FRA', 'CORSEE', 'GRAND_PUBLIC', 'PROGRAMMEE')
         on conflict (date_course, num_officiel) do nothing
         """,
-        (date(2024, 1, 1 + jour),),
+        (date(2024, 1, 1) + timedelta(days=jour),),
     )
     row = conn.execute(
         """
@@ -26,7 +26,7 @@ def _course(conn, jour: int, num_course: int, definitive: bool = True) -> int:
         values (%s, 1, %s, 'VINC', 'Prix test', 'TROT', 'TROT_ATTELE', 2700, %s)
         returning id
         """,
-        (date(2024, 1, 1 + jour), num_course, definitive),
+        (date(2024, 1, 1) + timedelta(days=jour), num_course, definitive),
     ).fetchone()
     return int(row[0])
 
@@ -198,3 +198,43 @@ def test_resultat_non_definitif_n_entre_pas_dans_l_evaluation(conn):
     assert rapport.courses_marche == 0
     assert rapport.log_loss_modele is None
     assert rapport.log_loss_marche is None
+
+
+def test_ajustement_sur_une_partie_et_evaluation_hors_echantillon(conn):
+    for jour in range(60):
+        course_id = _course(conn, jour, 1)
+        for num_pmu, nom in ((1, "Alpha"), (2, "Beta"), (3, "Gamma")):
+            cheval = f"C{jour}-{num_pmu}"
+            conn.execute("insert into chevaux (id_cheval, nom) values (%s, %s)", (cheval, nom))
+            conn.execute(
+                """insert into partants (course_id, num_pmu, cheval_id, nom, driver, entraineur,
+                                        deferre, statut, place, cote_direct)
+                   values (%s, %s, %s, %s, 'D1', 'E1', 'DEFERRE_PIEDS', 'PARTANT', %s, 3.0)""",
+                (course_id, num_pmu, cheval, nom, num_pmu),
+            )
+
+    rapport = model.compute(conn)
+
+    assert rapport.echantillons_ajustement == 42
+    assert rapport.courses_marche == 18
+    assert rapport.log_loss_uniforme == pytest.approx(1.0986, abs=1e-3)
+    assert rapport.log_loss_modele == rapport.log_loss_uniforme
+
+
+def test_scores_identiques_donnent_une_probabilite_uniforme(conn):
+    course_id = _course(conn, 0, 1)
+    for num_pmu, nom in ((1, "Alpha"), (2, "Beta"), (3, "Gamma"), (4, "Delta")):
+        _partant(conn, course_id, num_pmu, nom, num_pmu, 4.0)
+
+    model.compute(conn)
+
+    probabilites = [
+        row[0]
+        for row in conn.execute("select probabilite from pronostics order by num_pmu").fetchall()
+    ]
+    assert probabilites == [0.25, 0.25, 0.25, 0.25]
+
+
+def test_fit_temperature_garde_un_quand_aucune_discrimination():
+    echantillons = [([0.0, 0.0, 0.0], 1) for _ in range(80)]
+    assert model.fit_temperature(echantillons) == 1.0

@@ -13,6 +13,8 @@ FENETRE = 5
 LISSAGE = 5.0
 PRIOR_VICTOIRE = 0.10
 MIN_COURSES_CALIBRATION = 300
+PART_AJUSTEMENT = 0.7
+MIN_ECHANTILLONS_AJUSTEMENT = 50
 
 POIDS = {
     "forme": 1.0,
@@ -129,7 +131,9 @@ class Rapport:
     calibre: bool = False
     log_loss_modele: float | None = None
     log_loss_marche: float | None = None
+    log_loss_uniforme: float | None = None
     courses_marche: int = 0
+    echantillons_ajustement: int = 0
 
 
 def _nombre_partants(partants: Sequence[Partant]) -> int:
@@ -208,9 +212,10 @@ def _log_likelihood(scores: Sequence[float], winner: int, temperature: float) ->
 def fit_temperature(echantillons: Sequence[tuple[list[float], int]]) -> float:
     if not echantillons:
         return 1.0
-    meilleure, meilleur_score = 1.0, float("-inf")
+    meilleure = 1.0
+    meilleur_score = sum(_log_likelihood(scores, winner, 1.0) for scores, winner in echantillons)
     temperature = 0.05
-    while temperature <= 50.0:
+    while temperature <= 200.0:
         total = sum(_log_likelihood(scores, winner, temperature) for scores, winner in echantillons)
         if total > meilleur_score:
             meilleure, meilleur_score = temperature, total
@@ -299,6 +304,7 @@ def compute(conn: Connection, since: date | None = None) -> Rapport:
 
     analyses: list[Course] = []
     echantillons: list[tuple[list[float], int]] = []
+    ids_echantillons: list[int] = []
 
     for course in courses:
         course.partants = [p for p in course.partants if p.statut == "PARTANT"]
@@ -315,30 +321,48 @@ def compute(conn: Connection, since: date | None = None) -> Rapport:
                 )
                 if index >= 0:
                     echantillons.append(([p.score for p in course.partants], index))
+                    ids_echantillons.append(course.course_id)
                 rapport.courses_avec_resultat += 1
             analyses.append(course)
         _mettre_a_jour(course, chevaux, drivers, entraineurs)
 
     rapport.courses = len(analyses)
     rapport.partants = sum(len(course.partants) for course in analyses)
-    rapport.calibre = len(echantillons) >= MIN_COURSES_CALIBRATION
-    rapport.temperature = fit_temperature(echantillons) if rapport.calibre else 1.0
+
+    if len(echantillons) >= MIN_ECHANTILLONS_AJUSTEMENT:
+        part = int(len(echantillons) * PART_AJUSTEMENT)
+        ajustement = echantillons[:part]
+        ids_evaluation = set(ids_echantillons[part:])
+    else:
+        ajustement = []
+        ids_evaluation = set(ids_echantillons)
+
+    rapport.echantillons_ajustement = len(ajustement)
+    rapport.calibre = len(ajustement) >= MIN_COURSES_CALIBRATION
+    rapport.temperature = fit_temperature(ajustement) if ajustement else 1.0
 
     lignes: list[dict[str, Any]] = []
     pertes_modele = 0.0
     pertes_marche = 0.0
+    pertes_uniforme = 0.0
     comptes = 0
 
     for course in analyses:
         probabilites = _softmax([p.score for p in course.partants], rapport.temperature)
         marche = _probas_marche(course.partants)
         gagnant = next((p for p in course.partants if p.place == 1), None)
-        if course.arrivee_definitive and gagnant is not None and marche:
+        if (
+            course.course_id in ids_evaluation
+            and course.arrivee_definitive
+            and gagnant is not None
+            and marche
+        ):
             index = next(i for i, p in enumerate(course.partants) if p.num_pmu == gagnant.num_pmu)
             q = marche.get(gagnant.num_pmu)
             if q is not None:
                 pertes_modele -= math.log(max(probabilites[index], 1e-12))
                 pertes_marche -= math.log(max(q, 1e-12))
+                pertes_uniforme += math.log(len(course.partants))
                 comptes += 1
                 rapport.courses_marche += 1
         for partant, probabilite in zip(course.partants, probabilites):
@@ -362,6 +386,7 @@ def compute(conn: Connection, since: date | None = None) -> Rapport:
     if comptes:
         rapport.log_loss_modele = round(pertes_modele / comptes, 4)
         rapport.log_loss_marche = round(pertes_marche / comptes, 4)
+        rapport.log_loss_uniforme = round(pertes_uniforme / comptes, 4)
 
     ids = [course.course_id for course in analyses]
     if ids:
