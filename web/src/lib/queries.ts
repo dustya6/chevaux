@@ -548,3 +548,157 @@ export async function podiumsDuJour(day: string, parCourse = 3): Promise<PodiumR
     [day, parCourse],
   );
 }
+
+export type HippodromeRow = {
+  code: string;
+  libelle: string;
+};
+
+export async function listHippodromes(): Promise<HippodromeRow[]> {
+  return query<HippodromeRow>(
+    `select code, coalesce(libelle_long, libelle_court) as libelle
+     from hippodromes
+     order by libelle_court`,
+  );
+}
+
+export type Famille = "trot" | "galop";
+
+export async function coursesFiltrees(options: {
+  date?: string | null;
+  famille?: Famille | null;
+  hippodrome?: string | null;
+  limite?: number;
+}): Promise<CourseRow[]> {
+  const { date = null, famille = null, hippodrome = null, limite = 200 } = options;
+  return query<CourseRow>(
+    `select ${COURSE_COLUMNS} from v_courses c
+     where ($1::date is null or c.date_course = $1::date)
+       and ($2::text is null
+            or ($2 = 'trot' and c.specialite like 'TROT%')
+            or ($2 = 'galop' and c.specialite not like 'TROT%'))
+       and ($3::text is null or c.hippodrome_code = $3)
+     order by c.date_course desc, c.num_reunion, c.num_course
+     limit $4`,
+    [date, famille, hippodrome, limite],
+  );
+}
+
+export type ChevalCatalogue = {
+  id_cheval: string;
+  nom: string;
+  departs: number;
+  victoires: number;
+  places: number;
+  taux: number | null;
+};
+
+export async function catalogueChevaux(
+  recherche: string | null,
+  limite = 120,
+): Promise<ChevalCatalogue[]> {
+  return query<ChevalCatalogue>(
+    `select ch.id_cheval,
+            ch.nom,
+            coalesce(s.departs, 0)::int as departs,
+            coalesce(s.victoires, 0)::int as victoires,
+            coalesce(s.places, 0)::int as places,
+            s.taux_victoire_pct::float8 as taux
+     from chevaux ch
+     left join v_stats_chevaux s on s.cheval_id = ch.id_cheval
+     where ($1::text is null or ch.nom ilike '%' || $1 || '%')
+     order by coalesce(s.victoires, 0) desc, coalesce(s.taux_victoire_pct, 0) desc, ch.nom
+     limit $2`,
+    [recherche, limite],
+  );
+}
+
+export type Professionnel = "drivers" | "entraineurs";
+
+export type ProfessionnelRow = {
+  nom: string;
+  departs: number;
+  victoires: number;
+  places: number;
+  non_classes: number;
+  taux: number;
+  taux_place: number;
+};
+
+function colonneProfessionnel(role: Professionnel): string {
+  return role === "drivers" ? "driver" : "entraineur";
+}
+
+function vueProfessionnel(role: Professionnel): string {
+  return role === "drivers" ? "v_stats_drivers" : "v_stats_entraineurs";
+}
+
+export async function listeProfessionnels(
+  role: Professionnel,
+  recherche: string | null,
+  limite = 200,
+): Promise<ProfessionnelRow[]> {
+  const colonne = colonneProfessionnel(role);
+  return query<ProfessionnelRow>(
+    `select ${colonne} as nom,
+            departs::int as departs, victoires::int as victoires, places::int as places,
+            non_classes::int as non_classes,
+            taux_victoire_pct::float8 as taux, taux_place_pct::float8 as taux_place
+     from ${vueProfessionnel(role)}
+     where ($1::text is null or ${colonne} ilike '%' || $1 || '%')
+     order by victoires desc, taux_victoire_pct desc
+     limit $2`,
+    [recherche, limite],
+  );
+}
+
+export async function ficheProfessionnel(
+  role: Professionnel,
+  nom: string,
+): Promise<ProfessionnelRow | null> {
+  const colonne = colonneProfessionnel(role);
+  const lignes = await querySouple<ProfessionnelRow>(
+    `select ${colonne} as nom,
+            departs::int as departs, victoires::int as victoires, places::int as places,
+            non_classes::int as non_classes,
+            taux_victoire_pct::float8 as taux, taux_place_pct::float8 as taux_place
+     from ${vueProfessionnel(role)}
+     where ${colonne} = $1`,
+    [nom],
+  );
+  return lignes[0] ?? null;
+}
+
+export type VentilationRow = {
+  cle: string;
+  departs: number;
+  victoires: number;
+  places: number;
+  taux: number | null;
+};
+
+export async function ventilationProfessionnel(
+  role: Professionnel,
+  nom: string,
+  par: "hippodrome" | "discipline",
+): Promise<VentilationRow[]> {
+  const colonne = colonneProfessionnel(role);
+  const groupe = par === "hippodrome" ? "c.hippodrome_code" : "c.specialite";
+  return querySouple<VentilationRow>(
+    `select ${groupe} as cle,
+            count(*)::int as departs,
+            (count(*) filter (where p.place = 1))::int as victoires,
+            (count(*) filter (where p.place <= 3))::int as places,
+            round(100.0 * count(*) filter (where p.place = 1) / nullif(count(*), 0), 2)::float8 as taux
+     from partants p
+     join courses c on c.id = p.course_id
+     where c.arrivee_definitive
+       and p.statut = 'PARTANT'
+       and p.${colonne} = $1
+       and ${groupe} is not null
+     group by ${groupe}
+     order by victoires desc, departs desc
+     limit 20`,
+    [nom],
+  );
+}

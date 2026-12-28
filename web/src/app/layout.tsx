@@ -24,9 +24,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <span className="tag">analyse hippique</span>
             </Link>
             <nav className="nav">
-              <Link href="/">Courses</Link>
-              <Link href="/recherche">Recherche</Link>
-              <Link href="/classements">Classements</Link>
+              <Link href="/">Accueil</Link>
+              <Link href="/courses">Courses</Link>
+              <Link href="/chevaux">Chevaux</Link>
+              <Link href="/statistiques">Statistiques</Link>
+              <Link href="/professionnels">Professionnels</Link>
+              <Link href="/recherche" className="nav-recherche">
+                Recherche
+              </Link>
             </nav>
           </div>
         </header>

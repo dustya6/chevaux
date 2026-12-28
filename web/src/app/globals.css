@@ -52,6 +52,17 @@ a {
   text-decoration: none;
 }
 
+table a {
+  color: var(--accent-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+table a:hover {
+  text-decoration-thickness: 2px;
+}
+
 main {
   flex: 1;
   padding: 26px 0 60px;
@@ -386,7 +397,7 @@ p {
 .arrivee {
   display: flex;
   gap: 6px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
 }
 
@@ -654,6 +665,64 @@ th.num {
 .repere.fort {
   color: var(--accent-ink);
   font-weight: 600;
+}
+
+.filtres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: flex-end;
+}
+
+.champ {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.champ-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+
+.champ-actions {
+  flex-direction: row;
+  gap: 8px;
+  align-items: center;
+}
+
+.tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.tab {
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 13.5px;
+  font-weight: 550;
+  color: var(--text-soft);
+}
+
+.tab.actif {
+  background: var(--accent-soft);
+  border-color: transparent;
+  color: var(--accent-ink);
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.nav-recherche {
+  margin-left: 4px;
 }
 
 .cote-valeur {
