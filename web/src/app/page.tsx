@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { AvatarCheval } from "@/components/avatar-cheval";
+import { SEUIL_VALEUR } from "@/lib/pronostic";
 import { MeteoIcon } from "@/components/pictos";
 
 import {
@@ -26,8 +27,6 @@ import {
 } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
-
-const SEUIL_VALEUR = 0.03;
 
 type ReunionGroup = {
   numReunion: number;
@@ -239,7 +238,7 @@ export default async function HomePage({
                 <span className="course-meta">
                   <span className="badge blue">{formatProbability(ligne.probabilite)}</span>
                   {ligne.valeur !== null && ligne.valeur >= SEUIL_VALEUR ? (
-                    <span className="badge green">{formatValeur(ligne.valeur)}</span>
+                    <span className="badge">{formatValeur(ligne.valeur)}</span>
                   ) : null}
                 </span>
               </Link>
@@ -247,10 +246,13 @@ export default async function HomePage({
           </div>
           {ecarts.length > 0 ? (
             <>
-              <h3 style={{ marginTop: 18 }}>Écarts modèle / marché</h3>
+              <h3 style={{ marginTop: 18 }}>Désaccords avec le marché</h3>
               <p className="small muted" style={{ marginTop: -6 }}>
-                Chevaux dont la probabilité estimée dépasse celle des cotes. Un écart n&apos;est pas
-                une garantie de gain.
+                Chevaux dont la probabilité du modèle dépasse nettement celle des cotes. Mesuré sur
+                les courses écoulées : dans ces situations le modèle annonce en moyenne près du
+                double de la fréquence réelle de victoire. C&apos;est le signe qu&apos;il est trop
+                optimiste là où il contredit le marché. À lire comme une curiosité, pas comme une
+                sélection.
               </p>
               <div className="table-wrap">
                 <table>
@@ -282,7 +284,7 @@ export default async function HomePage({
                         <td className="num">{formatProbability(ligne.probabilite)}</td>
                         <td className="num">{formatProbability(ligne.proba_marche)}</td>
                         <td className="num">
-                          <span className="badge green">{formatValeur(ligne.valeur)}</span>
+                          <span className="badge">{formatValeur(ligne.valeur)}</span>
                         </td>
                       </tr>
                     ))}

@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { AvatarCheval } from "@/components/avatar-cheval";
+import { SEUIL_VALEUR } from "@/lib/pronostic";
+import { PHOTOS_HIPPODROMES } from "@/lib/hippodromes-photos";
 import { FerACheval, MeteoIcon } from "@/components/pictos";
 
 import {
@@ -30,8 +32,6 @@ import {
 } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
-
-const SEUIL_VALEUR = 0.03;
 
 function PlaceCell({ place, statut }: { place: number | null; statut: string | null }) {
   if (place !== null) {
@@ -67,6 +67,7 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
       )
     : null;
   const partantsReels = partants.filter((partant) => partant.statut === "PARTANT");
+  const photo = course.hippodrome_code ? PHOTOS_HIPPODROMES[course.hippodrome_code] : undefined;
 
   return (
     <div className="shell">
@@ -102,6 +103,33 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
           {formatMeteo(null, course.meteo_vent_kmh, course.meteo_direction_vent, course.meteo_nebulosite)}
         </span>
       </div>
+
+      {photo ? (
+        <section className="photo-bandeau photo-bandeau--bande">
+          <img
+            src={photo.fichier}
+            alt={photo.alt}
+            width={1200}
+            height={500}
+            loading="lazy"
+            decoding="async"
+          />
+          <span className="photo-credit">
+            Photo : {photo.auteur} ·{" "}
+            {photo.licenceUrl ? (
+              <a href={photo.licenceUrl} target="_blank" rel="noreferrer">
+                {photo.licence}
+              </a>
+            ) : (
+              photo.licence
+            )}
+            , recadrée ·{" "}
+            <a href={photo.source} target="_blank" rel="noreferrer">
+              Commons
+            </a>
+          </span>
+        </section>
+      ) : null}
 
       {course.arrivee_definitive && course.ordre_arrivee ? (
         <div className="card" style={{ marginBottom: 20 }}>
@@ -218,7 +246,7 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
                     <td className="num">{formatProbability(ligne.proba_marche)}</td>
                     <td className="num">
                       {ligne.valeur !== null && ligne.valeur >= SEUIL_VALEUR ? (
-                        <span className="badge green">{formatValeur(ligne.valeur)}</span>
+                        <span className="badge">{formatValeur(ligne.valeur)}</span>
                       ) : (
                         <span className="muted small">{formatValeur(ligne.valeur)}</span>
                       )}
@@ -238,8 +266,10 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
             (5 dernières courses), du taux de victoire du cheval, du driver et de l&apos;entraîneur,
             de la réduction kilométrique, des gains par course et du déferrage. La colonne « marché »
             est la probabilité implicite des cotes PMU après normalisation. Un écart positif signale
-            un cheval que le modèle juge sous-estimé par le marché, ce qui n&apos;est pas une garantie
-            de gain. Dernier calcul : {pronostics[0].calcule_at ?? "—"}.
+            un cheval sur lequel le modèle contredit le marché. Mesuré sur les courses écoulées, le
+            modèle se trompe dans ce cas en annonçant près du double de la fréquence réelle : l&apos;écart
+            ne désigne donc pas un cheval sous-estimé. Dernier calcul :{" "}
+            {pronostics[0].calcule_at ?? "—"}.
           </p>
         </div>
       ) : null}

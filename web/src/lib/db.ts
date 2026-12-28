@@ -19,3 +19,21 @@ export async function query<T>(sql: string, params: unknown[] = []): Promise<T[]
   const result = await getPool().query(sql, params);
   return result.rows as T[];
 }
+
+function tableAbsente(erreur: unknown): boolean {
+  return (
+    typeof erreur === "object" &&
+    erreur !== null &&
+    "code" in erreur &&
+    (erreur as { code?: string }).code === "42P01"
+  );
+}
+
+export async function querySouple<T>(sql: string, params: unknown[] = []): Promise<T[]> {
+  try {
+    return await query<T>(sql, params);
+  } catch (erreur) {
+    if (tableAbsente(erreur)) return [];
+    throw erreur;
+  }
+}

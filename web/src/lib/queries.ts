@@ -1,4 +1,4 @@
-import { query } from "./db";
+import { query, querySouple } from "./db";
 
 export type CourseRow = {
   id: number;
@@ -440,14 +440,14 @@ export async function deferrageStats(): Promise<DeferrageRow[]> {
 }
 
 export async function pronosticsForCourse(courseId: number): Promise<PronosticRow[]> {
-  return query<PronosticRow>(
+  return querySouple<PronosticRow>(
     `select ${PRONOSTIC_COLUMNS} from v_pronostics where course_id = $1 order by rang`,
     [courseId],
   );
 }
 
 export async function meilleursPronostics(day: string): Promise<PronosticRow[]> {
-  return query<PronosticRow>(
+  return querySouple<PronosticRow>(
     `select ${PRONOSTIC_COLUMNS} from v_pronostics
      where date_course = $1::date and rang = 1
      order by num_reunion, num_course`,
@@ -460,7 +460,7 @@ export async function valeursDuJour(
   seuil = 0.03,
   limit = 6,
 ): Promise<PronosticRow[]> {
-  return query<PronosticRow>(
+  return querySouple<PronosticRow>(
     `select ${PRONOSTIC_COLUMNS} from v_pronostics
      where date_course = $1::date and valeur is not null and valeur >= $2
      order by valeur desc, probabilite desc
@@ -470,7 +470,7 @@ export async function valeursDuJour(
 }
 
 export async function derniereEvaluationModele(): Promise<EvaluationModele | null> {
-  const rows = await query<EvaluationModele>(
+  const rows = await querySouple<EvaluationModele>(
     `select modele, to_char(calcule_at, 'YYYY-MM-DD HH24:MI') as calcule_at,
             courses::int as courses, partants::int as partants,
             courses_ajustement::int as courses_ajustement,

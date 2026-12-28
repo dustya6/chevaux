@@ -212,8 +212,30 @@ pronostics: 294 courses, 3966 partants, 289 courses avec resultat
 
 Le modèle doit rester **sous** `uniforme`, sinon il n'apporte rien et il faut le corriger, pas le
 publier. Il reste presque toujours au-dessus de `marche` : les cotes agrègent toute l'information
-disponible, y compris celle que ces sept caractéristiques ignorent. La colonne `valeur`
-(`probabilite - proba_marche`) n'est pas une prédiction de gain, seulement un signalement d'écart.
+disponible, y compris celle que ces sept caractéristiques ignorent.
+
+### Ce que vaut la colonne « écart »
+
+`valeur = probabilite - proba_marche` mesure un désaccord avec le marché, pas une opportunité.
+Mesuré sur une année complète de trot français (7 322 courses, 2 184 courses d'évaluation hors
+ajustement), en prenant à chaque course le cheval au plus grand écart :
+
+| Sélection | Gagnants | Proba annoncée | Proba du marché | Retour sur mises |
+|---|---|---|---|---|
+| plus grand écart | 8,7 % | 19,2 % | 7,6 % | −9,9 % |
+| écart ≥ 5 points | 8,8 % | 19,8 % | 7,7 % | −13,5 % |
+| écart ≥ 10 points | 9,2 % | 24,8 % | 8,8 % | −19,6 % |
+| favori du modèle | 22,5 % | — | — | −1,5 % |
+| favori du marché | 31,7 % | — | — | −11,3 % |
+
+Conclusion : **le modèle surestime systématiquement les chevaux sur lesquels il contredit les
+cotes**, et l'erreur s'aggrave à mesure que l'écart grandit. Plus l'écart est fort, moins il faut
+le suivre. L'interface présente donc ces chevaux comme un diagnostic du modèle (« désaccords avec
+le marché »), sans badge d'opportunité, et le dit explicitement dans la fiche course.
+
+Sur la même année, la log loss hors ajustement est de **2,32 pour le modèle, 2,01 pour le marché et
+2,58 pour le hasard** : le modèle récupère environ 45 % de l'avance du marché sur le hasard, contre
+19 % sur les trois premiers mois de collecte. L'historique par cheval compte donc beaucoup.
 
 ## Interface web
 
