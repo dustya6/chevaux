@@ -62,7 +62,17 @@ hippo backfill --start 2026-01-01 --end 2026-06-30 --no-performances
 
 # résumé et classements
 hippo stats --limit 10 --min-departs 20
+
+# géocodage des hippodromes (une seule fois, environ 1 seconde par hippodrome)
+hippo geocode
+
+# météo d'archive pour chaque hippodrome et chaque jour de course
+hippo meteo
 ```
+
+`geocode` interroge Nominatim, qui impose une requête par seconde et un agent identifiant : le
+client respecte les deux. `meteo` interroge l'archive Open-Meteo, une requête par hippodrome
+couvrant toute sa période de courses, pluie des sept jours précédents incluse.
 
 Toutes les commandes acceptent `--dsn` en remplacement de `DATABASE_URL`.
 
@@ -81,9 +91,16 @@ pour une année complète.
 | `chevaux` | identité du cheval (père, mère, race, sexe, robe) |
 | `partants` | engagement d'un cheval dans une course : driver, entraîneur, gains, déferrage, place, cote |
 | `performances` | historique course par course avec réduction kilométrique |
+| `meteos` | météo d'archive par hippodrome et par jour : températures, pluie, pluie cumulée sur 7 jours |
 
-Vues : `v_courses`, `v_trot_france`, `v_partants_courses`, `v_stats_chevaux`,
-`v_stats_drivers`, `v_stats_entraineurs`, `v_stats_deferrage`.
+Vues : `v_courses`, `v_trot_france`, `v_meteo_courses`, `v_partants_courses`,
+`v_stats_chevaux`, `v_stats_drivers`, `v_stats_entraineurs`, `v_stats_deferrage`,
+`v_affinite_meteo_cheval`.
+
+Les colonnes `hippodromes.latitude` et `longitude` proviennent du géocodage Nominatim.
+`v_meteo_courses` expose séparément la température PMU (`temperature_c`, source `pmu`) et la
+température d'archive (`temperature_archive_c`, source `open-meteo`). Les analyses statistiques
+n'utilisent que l'archive, pour que toutes les tranches soient mesurées de la même façon.
 
 ### Pièges de données, volontairement gérés
 
@@ -101,6 +118,14 @@ Vues : `v_courses`, `v_trot_france`, `v_partants_courses`, `v_stats_chevaux`,
   Elles sont disponibles à deux endroits : `partants.reduction_km_ms` pour la course
   elle-même (renseigné une fois la course courue) et `performances.reduction_km_ms` pour
   l'historique. Les cotes et les temps n'apparaissent qu'après le départ.
+- **Non classés.** Un cheval qui ne termine pas compte dans les courses mais pas dans les
+  victoires. `v_stats_*` expose une colonne `non_classes` et ne retire plus ces courses du
+  dénominateur, ce qui évitait auparavant de gonfler artificiellement les taux.
+- **Deux sources de température.** Le PMU donne la météo de la réunion le jour même ; l'archive
+  Open-Meteo donne la météo historique. Les mélanger dans une même statistique biaise l'analyse,
+  elles restent donc séparées.
+- **État du sol estimé.** Il est déduit de la pluie cumulée sur sept jours (sec, humide, très
+  humide, détrempé). Ce n'est pas une mesure officielle de pénétromètre et l'interface l'indique.
 - **Arrivées avec dead heats.** `ordre_arrivee` est conservé en JSONB pour préserver les
   ex æquo ; `partants.place` reste la source fiable au niveau du cheval.
 
@@ -153,11 +178,12 @@ courses avec arrivée définitive=48
 
 ## Suite
 
-1. Métadonnées météo historiques : géocodage des hippodromes et archive Open-Meteo, pour croiser
-   température et résultats.
-2. Indices de performance : forme pondérée, réduction kilométrique normalisée, indice de terrain
-   construit sur les précipitations des jours précédents.
-3. Moteur de pronostic : probabilités calibrées par course et écart avec la cote du marché.
+1. Indices de performance : forme pondérée par la récence, réduction kilométrique normalisée par
+   distance et qualité d'opposition, fraîcheur, changement de driver.
+2. Moteur de pronostic : probabilités calibrées par course, écart avec la cote, évaluation
+   honnête du modèle (log loss, fiabilité par tranche).
+3. Ampleur historique : cinq ans de collecte pour que les tranches météo dépassent le seuil de
+   dix courses et deviennent interprétables.
 4. Console d'administration (suivi du collecteur, relance de rattrapage, corrections, utilisateurs).
 5. Mise à jour planifiée : collecte quotidienne puis rafraîchissement rapproché des cotes et de la météo.
 6. Extension au galop et aux réunions étrangères (`--all` les collecte déjà).

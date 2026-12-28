@@ -34,6 +34,39 @@ from v_courses
 where pays = 'FRA'
   and specialite like 'TROT%';
 
+create or replace view v_meteo_courses as
+select
+    c.id as course_id,
+    c.date_course,
+    c.hippodrome_code,
+    coalesce(r.meteo_temperature_c, m.temperature_moyenne_c)::float8 as temperature_c,
+    m.temperature_moyenne_c::float8 as temperature_archive_c,
+    case
+        when r.meteo_temperature_c is not null then 'pmu'
+        when m.temperature_moyenne_c is not null then 'open-meteo'
+        else null
+    end as temperature_source,
+    m.temperature_min_c::float8 as temperature_min_c,
+    m.temperature_max_c::float8 as temperature_max_c,
+    m.precipitations_mm::float8 as precipitations_jour_mm,
+    m.precipitations_7j_mm::float8 as precipitations_7j_mm,
+    case
+        when m.precipitations_7j_mm is null then null
+        when m.precipitations_7j_mm < 5 then 'sec'
+        when m.precipitations_7j_mm < 20 then 'humide'
+        when m.precipitations_7j_mm < 40 then 'tres_humide'
+        else 'detrempe'
+    end as humidite,
+    r.meteo_nebulosite,
+    r.meteo_vent_kmh
+from courses c
+join reunions r
+    on r.date_course = c.date_course
+   and r.num_officiel = c.num_reunion
+left join meteos m
+    on m.hippodrome_code = c.hippodrome_code
+   and m.date_course = c.date_course;
+
 create or replace view v_partants_courses as
 select
     c.date_course,
@@ -62,12 +95,13 @@ select
     count(*) as departs,
     count(*) filter (where p.place = 1) as victoires,
     count(*) filter (where p.place <= 3) as places,
-    round(100.0 * count(*) filter (where p.place = 1) / nullif(count(*), 0), 2) as taux_victoire_pct
+    count(*) filter (where p.place is null) as non_classes,
+    round(100.0 * count(*) filter (where p.place = 1) / nullif(count(*), 0), 2) as taux_victoire_pct,
+    round(100.0 * count(*) filter (where p.place <= 3) / nullif(count(*), 0), 2) as taux_place_pct
 from partants p
 join courses c on c.id = p.course_id
 where c.arrivee_definitive
   and p.statut = 'PARTANT'
-  and p.place is not null
 group by p.cheval_id, p.nom;
 
 create or replace view v_stats_drivers as
@@ -76,12 +110,13 @@ select
     count(*) as departs,
     count(*) filter (where p.place = 1) as victoires,
     count(*) filter (where p.place <= 3) as places,
-    round(100.0 * count(*) filter (where p.place = 1) / nullif(count(*), 0), 2) as taux_victoire_pct
+    count(*) filter (where p.place is null) as non_classes,
+    round(100.0 * count(*) filter (where p.place = 1) / nullif(count(*), 0), 2) as taux_victoire_pct,
+    round(100.0 * count(*) filter (where p.place <= 3) / nullif(count(*), 0), 2) as taux_place_pct
 from partants p
 join courses c on c.id = p.course_id
 where c.arrivee_definitive
   and p.statut = 'PARTANT'
-  and p.place is not null
   and p.driver is not null
 group by p.driver;
 
@@ -91,12 +126,13 @@ select
     count(*) as departs,
     count(*) filter (where p.place = 1) as victoires,
     count(*) filter (where p.place <= 3) as places,
-    round(100.0 * count(*) filter (where p.place = 1) / nullif(count(*), 0), 2) as taux_victoire_pct
+    count(*) filter (where p.place is null) as non_classes,
+    round(100.0 * count(*) filter (where p.place = 1) / nullif(count(*), 0), 2) as taux_victoire_pct,
+    round(100.0 * count(*) filter (where p.place <= 3) / nullif(count(*), 0), 2) as taux_place_pct
 from partants p
 join courses c on c.id = p.course_id
 where c.arrivee_definitive
   and p.statut = 'PARTANT'
-  and p.place is not null
   and p.entraineur is not null
 group by p.entraineur;
 
@@ -105,11 +141,40 @@ select
     p.deferre,
     count(*) as departs,
     count(*) filter (where p.place = 1) as victoires,
+    count(*) filter (where p.place is null) as non_classes,
     round(100.0 * count(*) filter (where p.place = 1) / nullif(count(*), 0), 2) as taux_victoire_pct
 from partants p
 join courses c on c.id = p.course_id
 where c.arrivee_definitive
   and c.specialite like 'TROT%'
   and p.statut = 'PARTANT'
-  and p.place is not null
 group by p.deferre;
+
+create or replace view v_affinite_meteo_cheval as
+select
+    t.cheval_id,
+    t.nom,
+    t.tranche,
+    count(*) as courses,
+    count(*) filter (where t.place = 1) as victoires,
+    count(*) filter (where t.place <= 3) as places,
+    count(*) filter (where t.place is null) as non_classes,
+    round(100.0 * count(*) filter (where t.place = 1) / nullif(count(*), 0), 2) as taux_victoire_pct
+from (
+    select
+        p.cheval_id,
+        p.nom,
+        p.place,
+        case
+            when v.temperature_archive_c <= 8 then 'froid'
+            when v.temperature_archive_c <= 18 then 'doux'
+            else 'chaud'
+        end as tranche
+    from partants p
+    join courses c on c.id = p.course_id
+    join v_meteo_courses v on v.course_id = c.id
+    where c.arrivee_definitive
+      and p.statut = 'PARTANT'
+      and v.temperature_archive_c is not null
+) t
+group by t.cheval_id, t.nom, t.tranche;

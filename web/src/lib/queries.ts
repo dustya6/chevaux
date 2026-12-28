@@ -114,6 +114,27 @@ export type PerformerRow = {
   departs: number;
   victoires: number;
   places: number;
+  non_classes: number;
+  taux: number;
+};
+
+export type CourseMeteo = {
+  temperature_c: number | null;
+  temperature_archive_c: number | null;
+  temperature_source: string | null;
+  temperature_min_c: number | null;
+  temperature_max_c: number | null;
+  precipitations_jour_mm: number | null;
+  precipitations_7j_mm: number | null;
+  humidite: string | null;
+};
+
+export type AffiniteMeteo = {
+  tranche: string;
+  courses: number;
+  victoires: number;
+  places: number;
+  non_classes: number;
   taux: number;
 };
 
@@ -264,6 +285,32 @@ export async function searchChevaux(term: string): Promise<SearchHit[]> {
   );
 }
 
+export async function courseMeteo(courseId: number): Promise<CourseMeteo | null> {
+  const rows = await query<CourseMeteo>(
+    `select temperature_c, temperature_archive_c, temperature_source, temperature_min_c,
+            temperature_max_c, precipitations_jour_mm, precipitations_7j_mm, humidite
+     from v_meteo_courses
+     where course_id = $1`,
+    [courseId],
+  );
+  return rows[0] ?? null;
+}
+
+export async function chevalAffiniteMeteo(
+  idCheval: string,
+  nom: string,
+): Promise<AffiniteMeteo[]> {
+  return query<AffiniteMeteo>(
+    `select tranche, courses::int as courses, victoires::int as victoires,
+            places::int as places, non_classes::int as non_classes,
+            taux_victoire_pct::float8 as taux
+     from v_affinite_meteo_cheval
+     where cheval_id = $1 or (cheval_id is null and nom = $2)
+     order by case tranche when 'froid' then 1 when 'doux' then 2 else 3 end`,
+    [idCheval, nom],
+  );
+}
+
 export async function baseInfo(): Promise<BaseInfo> {
   const rows = await query<BaseInfo>(
     `select (select count(*)::int from courses) as courses,
@@ -279,7 +326,8 @@ export async function topChevaux(minDeparts: number, limit = 15): Promise<Perfor
   return query<PerformerRow>(
     `select nom as label, cheval_id as label_id,
             departs::int as departs, victoires::int as victoires,
-            places::int as places, taux_victoire_pct::float8 as taux
+            places::int as places, non_classes::int as non_classes,
+            taux_victoire_pct::float8 as taux
      from v_stats_chevaux
      where departs >= $1
      order by victoires desc, taux_victoire_pct desc
@@ -292,7 +340,8 @@ export async function topDrivers(minDeparts: number, limit = 15): Promise<Perfor
   return query<PerformerRow>(
     `select driver as label, null as label_id,
             departs::int as departs, victoires::int as victoires,
-            places::int as places, taux_victoire_pct::float8 as taux
+            places::int as places, non_classes::int as non_classes,
+            taux_victoire_pct::float8 as taux
      from v_stats_drivers
      where departs >= $1
      order by taux_victoire_pct desc, victoires desc
@@ -305,7 +354,8 @@ export async function topEntraineurs(minDeparts: number, limit = 15): Promise<Pe
   return query<PerformerRow>(
     `select entraineur as label, null as label_id,
             departs::int as departs, victoires::int as victoires,
-            places::int as places, taux_victoire_pct::float8 as taux
+            places::int as places, non_classes::int as non_classes,
+            taux_victoire_pct::float8 as taux
      from v_stats_entraineurs
      where departs >= $1
      order by taux_victoire_pct desc, victoires desc

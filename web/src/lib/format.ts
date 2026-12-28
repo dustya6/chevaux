@@ -95,3 +95,35 @@ export function formatMeteo(
 export function pluralize(count: number, singular: string, plural: string): string {
   return count > 1 ? plural : singular;
 }
+
+export function formatHumidite(value: string | null): string {
+  if (!value) return "—";
+  return (
+    {
+      sec: "Sol sec",
+      humide: "Sol humide",
+      tres_humide: "Très humide",
+      detrempe: "Détrempé",
+    }[value] ?? value
+  );
+}
+
+export function formatTranche(value: string): string {
+  return (
+    {
+      froid: "Froid (≤ 8 °C)",
+      doux: "Doux (8 à 18 °C)",
+      chaud: "Chaud (> 18 °C)",
+    }[value] ?? value
+  );
+}
+
+export function formatMm(value: number | null): string {
+  if (value === null) return "—";
+  return `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(value)} mm`;
+}
+
+export function formatCelsius(value: number | null): string {
+  if (value === null) return "—";
+  return `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(value)} °C`;
+}

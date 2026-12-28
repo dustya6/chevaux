@@ -198,8 +198,3 @@ def upsert_partants(conn: Connection, rows: Iterable[dict[str, Any]]) -> int:
 
 def upsert_performances(conn: Connection, rows: Iterable[dict[str, Any]]) -> int:
     return _executemany(conn, PERFORMANCE_SQL, list(rows))
-
-
-def days_ingested(conn: Connection) -> int:
-    cur = conn.execute("select count(distinct date_course) from courses")
-    return int(cur.fetchone()[0])

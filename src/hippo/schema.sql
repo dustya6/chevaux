@@ -1,7 +1,11 @@
 create table if not exists hippodromes (
     code text primary key,
     libelle_court text not null,
-    libelle_long text
+    libelle_long text,
+    latitude double precision,
+    longitude double precision,
+    geocode_source text,
+    geocoded_at timestamptz
 );
 
 create table if not exists reunions (
@@ -104,13 +108,61 @@ create table if not exists performances (
     statut_arrivee text,
     reduction_km_ms integer,
     distance_parcourue_m integer,
-    jockey text,
-    unique (nom_cheval, date_course, hippodrome, nom_prix)
+    jockey text
 );
+
+create table if not exists meteos (
+    hippodrome_code text not null references hippodromes (code),
+    date_course date not null,
+    temperature_min_c numeric(4, 1),
+    temperature_max_c numeric(4, 1),
+    temperature_moyenne_c numeric(4, 1),
+    precipitations_mm numeric(6, 1),
+    vent_max_kmh numeric(5, 1),
+    precipitations_7j_mm numeric(7, 1),
+    source text not null default 'open-meteo-archive',
+    collected_at timestamptz not null default now(),
+    primary key (hippodrome_code, date_course)
+);
+
+alter table hippodromes add column if not exists latitude double precision;
+alter table hippodromes add column if not exists longitude double precision;
+alter table hippodromes add column if not exists geocode_source text;
+alter table hippodromes add column if not exists geocoded_at timestamptz;
+alter table reunions add column if not exists meteo_temperature_c smallint;
+alter table reunions add column if not exists meteo_vent_kmh smallint;
+alter table reunions add column if not exists meteo_direction_vent text;
+alter table reunions add column if not exists meteo_nebulosite_code text;
+alter table reunions add column if not exists meteo_nebulosite text;
+alter table reunions add column if not exists meteo_prevision_at timestamptz;
+alter table courses add column if not exists conditions text;
+alter table partants add column if not exists reduction_km_ms integer;
+alter table partants add column if not exists temps_obtenu_ms integer;
+
+do $$
+declare
+    existing_constraint text;
+begin
+    select conname
+    into existing_constraint
+    from pg_constraint
+    where conrelid = 'performances'::regclass
+      and contype = 'u'
+      and pg_get_constraintdef(oid) like '%nom_cheval%';
+    if existing_constraint is not null then
+        execute format('alter table performances drop constraint %I', existing_constraint);
+    end if;
+end $$;
+
+create unique index if not exists uq_performances_identite
+    on performances (nom_cheval, date_course, hippodrome, nom_prix) nulls not distinct;
 
 create index if not exists idx_courses_date on courses (date_course);
 create index if not exists idx_courses_specialite on courses (specialite, date_course);
+create index if not exists idx_courses_hippodrome on courses (hippodrome_code, date_course);
 create index if not exists idx_partants_cheval on partants (cheval_id);
 create index if not exists idx_partants_driver on partants (driver);
 create index if not exists idx_partants_entraineur on partants (entraineur);
-create index if not exists idx_performances_cheval on performances (nom_cheval, date_course);
+create index if not exists idx_performances_cheval on performances (cheval_id, date_course);
+create index if not exists idx_performances_nom on performances (nom_cheval, date_course);
+create index if not exists idx_meteos_date on meteos (date_course);

@@ -32,6 +32,7 @@ function PerformerTable({
             <th className="num">Courses</th>
             <th className="num">Victoires</th>
             <th className="num">Podiums</th>
+            <th className="num">Non classés</th>
             <th className="num">Taux</th>
           </tr>
         </thead>
@@ -48,6 +49,7 @@ function PerformerTable({
               <td className="num">{row.departs}</td>
               <td className="num">{row.victoires}</td>
               <td className="num">{row.places}</td>
+              <td className="num">{row.non_classes}</td>
               <td className="num">
                 {new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(row.taux)} %
               </td>

@@ -8,8 +8,10 @@ import {
   formatOdds,
   formatReduction,
   formatSpecialite,
+  formatTranche,
 } from "@/lib/format";
 import {
+  chevalAffiniteMeteo,
   chevalById,
   chevalCourses,
   chevalPerformances,
@@ -62,11 +64,13 @@ export default async function ChevalPage({ params }: { params: Promise<{ id: str
     );
   }
 
-  const [stats, courses, performances] = await Promise.all([
+  const [stats, courses, performances, affinite] = await Promise.all([
     chevalStats(chevalId),
     chevalCourses(chevalId),
     chevalPerformances(chevalId, cheval.nom),
+    chevalAffiniteMeteo(chevalId, cheval.nom),
   ]);
+  const echantillonFaible = affinite.some((ligne) => ligne.courses < 10);
 
   return (
     <div className="shell">
@@ -116,6 +120,64 @@ export default async function ChevalPage({ params }: { params: Promise<{ id: str
           </div>
         </div>
       )}
+
+      <div className="card" style={{ marginBottom: 20 }}>
+        <h2>Affinité météo</h2>
+        {affinite.length === 0 ? (
+          <p className="muted small">
+            Aucune course de ce cheval n&apos;a encore été croisée avec une météo d&apos;archive.
+          </p>
+        ) : (
+          <>
+            <p className="muted small">
+              Taux de victoire selon la température moyenne du jour, relevée par l&apos;archive
+              météo au point géocodé de l&apos;hippodrome.
+            </p>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Température</th>
+                    <th className="num">Courses</th>
+                    <th className="num">Victoires</th>
+                    <th className="num">Podiums</th>
+                    <th className="num">Non classés</th>
+                    <th className="num">Taux</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {affinite.map((ligne) => (
+                    <tr key={ligne.tranche}>
+                      <td>{formatTranche(ligne.tranche)}</td>
+                      <td className="num">{ligne.courses}</td>
+                      <td className="num">{ligne.victoires}</td>
+                      <td className="num">{ligne.places}</td>
+                      <td className="num">{ligne.non_classes}</td>
+                      <td className="num">
+                        {new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(
+                          ligne.taux,
+                        )}{" "}
+                        %
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+        {echantillonFaible ? (
+          <div className="notice" style={{ marginTop: 14 }}>
+            Au moins une tranche compte moins de dix courses : ces chiffres ne permettent pas de
+            conclure. Ils deviendront exploitables avec davantage d&apos;historique.
+          </div>
+        ) : null}
+        <p className="provenance">
+          La température utilisée est celle de l&apos;archive météo uniquement, pour que toutes les
+          tranches soient mesurées de la même façon. Les courses où le cheval n&apos;a pas été
+          classé comptent dans les courses, pas dans les victoires.
+        </p>
+      </div>
 
       <div className="card" style={{ marginBottom: 20 }}>
         <h2>Ses courses</h2>

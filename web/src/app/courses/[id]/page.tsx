@@ -2,17 +2,20 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import {
+  formatCelsius,
   formatDate,
   formatDeferre,
   formatDistance,
   formatEuros,
+  formatHumidite,
   formatMeteo,
+  formatMm,
   formatOdds,
   formatReduction,
   formatSpecialite,
   formatTime,
 } from "@/lib/format";
-import { courseById, partantsForCourse } from "@/lib/queries";
+import { courseById, courseMeteo, partantsForCourse } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +38,10 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
   const course = await courseById(courseId);
   if (!course) notFound();
 
-  const partants = await partantsForCourse(courseId);
+  const [partants, meteo] = await Promise.all([
+    partantsForCourse(courseId),
+    courseMeteo(courseId),
+  ]);
   const partantsReels = partants.filter((partant) => partant.statut === "PARTANT");
 
   return (
@@ -80,6 +86,44 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
               </span>
             ))}
           </div>
+        </div>
+      ) : null}
+
+      {meteo && (meteo.temperature_c !== null || meteo.precipitations_7j_mm !== null) ? (
+        <div className="card" style={{ marginBottom: 20 }}>
+          <h3>Météo et état du sol</h3>
+          <div className="stats">
+            <div className="stat">
+              <div className="value">{formatCelsius(meteo.temperature_c)}</div>
+              <div className="label">
+                Température {meteo.temperature_source === "pmu" ? "PMU" : "archive"}
+              </div>
+            </div>
+            <div className="stat">
+              <div className="value">
+                {formatCelsius(meteo.temperature_min_c)} / {formatCelsius(meteo.temperature_max_c)}
+              </div>
+              <div className="label">Min / max du jour</div>
+            </div>
+            <div className="stat">
+              <div className="value">{formatMm(meteo.precipitations_jour_mm)}</div>
+              <div className="label">Pluie du jour</div>
+            </div>
+            <div className="stat">
+              <div className="value">{formatMm(meteo.precipitations_7j_mm)}</div>
+              <div className="label">Pluie sur 7 jours</div>
+            </div>
+            <div className="stat">
+              <div className="value">{formatHumidite(meteo.humidite)}</div>
+              <div className="label">Sol estimé</div>
+            </div>
+          </div>
+          <p className="provenance">
+            Température de la réunion fournie par le PMU le jour de la course. Pluviométrie et
+            températures min/max issues de l&apos;archive météo Open-Meteo au point géocodé de
+            l&apos;hippodrome. L&apos;état du sol est une estimation à partir de la pluie cumulée
+            des sept jours précédents, pas une mesure officielle de pénétromètre.
+          </p>
         </div>
       ) : null}
 

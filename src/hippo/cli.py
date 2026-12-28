@@ -7,7 +7,9 @@ from typing import Any, Sequence
 
 from . import db
 from .config import Settings
+from .geo import NominatimGeocoder, geocode_hippodromes
 from .ingest import DayReport, Ingestor
+from .meteo import OpenMeteoClient, sync_meteo
 from .pmu import PmuClient
 
 
@@ -49,6 +51,19 @@ def build_parser() -> argparse.ArgumentParser:
     stats = subparsers.add_parser("stats", parents=[common], help="resume des donnees")
     stats.add_argument("--limit", type=int, default=10)
     stats.add_argument("--min-departs", type=int, default=1)
+
+    geocode = subparsers.add_parser(
+        "geocode", parents=[common], help="geocode les hippodromes"
+    )
+    geocode.add_argument("--limit", type=int, default=None)
+    geocode.add_argument("--force", action="store_true")
+    geocode.add_argument("--interval", type=float, default=1.1)
+
+    meteo = subparsers.add_parser(
+        "meteo", parents=[common], help="collecte la meteo historique des hippodromes"
+    )
+    meteo.add_argument("--limit", type=int, default=None)
+    meteo.add_argument("--force", action="store_true")
 
     return parser
 
@@ -203,10 +218,43 @@ def _run_stats(args: argparse.Namespace, settings: Settings) -> int:
     return 0
 
 
+def _run_geocode(args: argparse.Namespace, settings: Settings) -> int:
+    with db.connect(settings.dsn) as conn:
+        with NominatimGeocoder(min_interval=args.interval) as geocoder:
+            report = geocode_hippodromes(
+                conn, geocoder, limit=args.limit, force=args.force
+            )
+    print(
+        f"geocodage: {report.trouves} hippodromes localises sur {report.demandes} "
+        f"tentes, {report.echecs} introuvables, {len(report.erreurs)} erreurs"
+    )
+    for message in report.erreurs[:5]:
+        print(f"  erreur: {message}")
+    return 0
+
+
+def _run_meteo(args: argparse.Namespace, settings: Settings) -> int:
+    with db.connect(settings.dsn) as conn:
+        with OpenMeteoClient() as client:
+            report = sync_meteo(conn, client, limit=args.limit, force=args.force)
+    print(
+        f"meteo: {report.hippodromes} hippodromes mis a jour, "
+        f"{report.jours} jours enregistres, {report.ignores} deja a jour, "
+        f"{len(report.erreurs)} erreurs"
+    )
+    for message in report.erreurs[:5]:
+        print(f"  erreur: {message}")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-    settings = _settings(args)
+    try:
+        settings = _settings(args)
+    except RuntimeError as exc:
+        print(f"erreur de configuration: {exc}", file=sys.stderr)
+        return 2
     if args.command == "init-db":
         with db.connect(settings.dsn) as conn:
             db.init_db(conn)
@@ -216,6 +264,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _run_collection(args, settings)
     if args.command == "stats":
         return _run_stats(args, settings)
+    if args.command == "geocode":
+        return _run_geocode(args, settings)
+    if args.command == "meteo":
+        return _run_meteo(args, settings)
     parser.error(f"commande inconnue: {args.command}")
     return 2
 
