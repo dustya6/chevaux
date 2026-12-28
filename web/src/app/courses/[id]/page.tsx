@@ -58,6 +58,12 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
     pronosticsForCourse(courseId),
     derniereEvaluationModele(),
   ]);
+  const podium = [...pronostics]
+    .sort(
+      (a, b) =>
+        (b.proba_marche ?? b.probabilite) - (a.proba_marche ?? a.probabilite),
+    )
+    .slice(0, 3);
   const phrase = evaluation
     ? phraseEvaluation(
         evaluation.courses_evaluation,
@@ -256,6 +262,39 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
               </tbody>
             </table>
           </div>
+          <h3 style={{ marginTop: 16 }}>Podium probable</h3>
+          <p className="small muted" style={{ marginTop: -4 }}>
+            {podium.some((ligne) => ligne.proba_marche !== null)
+              ? "Classé par les cotes du marché : c'est le meilleur estimateur mesuré sur les courses déjà courues."
+              : "Sans cote disponible, classement par le modèle seul, nettement moins fiable."}
+          </p>
+          <ol className="podium-liste" style={{ marginBottom: 18 }}>
+            {podium.map((ligne, index) => (
+              <li key={ligne.num_pmu} className="podium-ligne">
+                <span className="podium-rang">{index + 1}</span>
+                <AvatarCheval nom={ligne.nom ?? String(ligne.num_pmu)} taille={26} />
+                <span className="podium-nom">
+                  {ligne.num_pmu} {ligne.nom ?? "—"}
+                </span>
+                <span className="podium-barre">
+                  <span
+                    className="podium-barre-remplie"
+                    style={{
+                      width: `${Math.min(
+                        100,
+                        Math.round((ligne.proba_marche ?? ligne.probabilite) * 100),
+                      )}%`,
+                    }}
+                  />
+                </span>
+                <span className="podium-chance">
+                  {formatProbability(ligne.proba_marche ?? ligne.probabilite)}
+                </span>
+                <span className="podium-cote">{formatOdds(ligne.cote)}</span>
+              </li>
+            ))}
+          </ol>
+
           {phrase ? (
             <p className="small muted" style={{ margin: "12px 0 0" }}>
               {phrase}

@@ -1,7 +1,6 @@
 import Link from "next/link";
 
 import { AvatarCheval } from "@/components/avatar-cheval";
-import { SEUIL_VALEUR } from "@/lib/pronostic";
 import { MeteoIcon } from "@/components/pictos";
 
 import {
@@ -12,7 +11,6 @@ import {
   formatProbability,
   formatSpecialite,
   formatTime,
-  formatValeur,
   phraseEvaluation,
 } from "@/lib/format";
 import {
@@ -21,8 +19,7 @@ import {
   derniereEvaluationModele,
   latestDate,
   listDates,
-  meilleursPronostics,
-  valeursDuJour,
+  podiumsDuJour,
   type CourseRow,
 } from "@/lib/queries";
 
@@ -111,11 +108,12 @@ export default async function HomePage({
     }
   }
 
-  const [favoris, ecarts, evaluation] = await Promise.all([
-    meilleursPronostics(day),
-    valeursDuJour(day, SEUIL_VALEUR),
+  const [podiums, evaluation] = await Promise.all([
+    podiumsDuJour(day, 3),
     derniereEvaluationModele(),
   ]);
+  const courses_avec_podium = [...new Set(podiums.map((ligne) => ligne.course_id))];
+  const avec_cotes = podiums.some((ligne) => ligne.avec_cotes);
   const phrase = evaluation
     ? phraseEvaluation(
         evaluation.courses_evaluation,
@@ -124,7 +122,7 @@ export default async function HomePage({
         evaluation.log_loss_uniforme,
       )
     : null;
-  const nonCalibre = favoris.length > 0 && favoris.every((ligne) => !ligne.calibre);
+  const nonCalibre = evaluation ? !evaluation.calibre : false;
 
   const reunions = groupByReunion(courses);
   const totalCourses = courses.length;
@@ -201,97 +199,74 @@ export default async function HomePage({
         </div>
       ) : null}
 
-      {favoris.length > 0 ? (
+      {podiums.length > 0 ? (
         <section className="card" style={{ marginBottom: 20 }}>
           <div className="section-head">
-            <h2>Pronostics du jour</h2>
-            <span className="badge">{favoris.length} courses analysées</span>
+            <h2>Qui va gagner</h2>
+            <span className="badge">{courses_avec_podium.length} courses</span>
           </div>
+          <p className="small muted" style={{ marginTop: -4 }}>
+            {avec_cotes
+              ? "Les trois premiers de chaque course, classés par les cotes du marché. Sur les courses déjà courues, le favori des cotes gagne 3 fois sur 10, le favori du modèle 2 fois sur 10 : le classement suit donc les cotes, pas le modèle."
+              : "Aucune cote disponible pour cette journée : le classement utilise l'estimation du modèle, nettement moins fiable."}
+          </p>
           {nonCalibre ? (
-            <div className="notice" style={{ margin: "10px 0 14px" }}>
-              Modèle non calibré : l&apos;historique collecté est encore trop court. Les
-              probabilités sont indicatives et ne constituent pas une estimation fiable.
+            <div className="notice" style={{ margin: "10px 0" }}>
+              Modèle non calibré : avec l&apos;historique actuel ses probabilités ne sont pas
+              fiables, le classement ci-dessous s&apos;appuie donc sur les cotes.
             </div>
           ) : null}
+          <div className="podiums">
+            {courses_avec_podium.map((courseId) => {
+              const lignes = podiums.filter((ligne) => ligne.course_id === courseId);
+              const premiere = lignes[0];
+              return (
+                <Link key={courseId} href={`/courses/${courseId}`} className="podium">
+                  <div className="podium-head">
+                    <span className="course-time">{formatTime(premiere.heure_depart)}</span>
+                    <span className="podium-titre">
+                      {premiere.hippodrome_code ?? ""} · C{premiere.num_course} · {premiere.libelle}
+                    </span>
+                    <span className="small muted">
+                      {lignes.length > 0 && premiere.specialite
+                        ? formatDistance(premiere.distance_m)
+                        : ""}
+                    </span>
+                  </div>
+                  <ol className="podium-liste">
+                    {lignes.map((ligne) => (
+                      <li key={ligne.num_pmu} className="podium-ligne">
+                        <span className="podium-rang">{ligne.rang_marche}</span>
+                        <AvatarCheval nom={ligne.nom ?? String(ligne.num_pmu)} taille={26} />
+                        <span className="podium-nom">
+                          {ligne.num_pmu} {ligne.nom ?? "—"}
+                        </span>
+                        <span className="podium-barre">
+                          <span
+                            className="podium-barre-remplie"
+                            style={{
+                              width: `${Math.min(
+                                100,
+                                Math.round((ligne.proba_marche ?? ligne.probabilite) * 100),
+                              )}%`,
+                            }}
+                          />
+                        </span>
+                        <span className="podium-chance">
+                          {formatProbability(ligne.proba_marche ?? ligne.probabilite)}
+                        </span>
+                        <span className="podium-cote">{formatOdds(ligne.cote)}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </Link>
+              );
+            })}
+          </div>
           {phrase ? (
-            <p className="small muted" style={{ margin: "8px 0 10px" }}>
+            <p className="small muted" style={{ marginTop: 12 }}>
               {phrase}
             </p>
-          ) : null}
-          <div>
-            {favoris.map((ligne) => (
-              <Link key={ligne.course_id} href={`/courses/${ligne.course_id}`} className="course-link">
-                <span className="course-time">{formatTime(ligne.heure_depart)}</span>
-                <span className="nom-avec-avatar">
-                  <AvatarCheval nom={ligne.nom ?? String(ligne.num_pmu)} taille={32} />
-                  <span>
-                    <span className="course-name">
-                      C{ligne.num_course} · {ligne.libelle}
-                    </span>
-                    <br />
-                    <span className="small muted">
-                      Favori : {ligne.num_pmu} {ligne.nom ?? "—"} · {ligne.driver ?? "—"} · cote{" "}
-                      {formatOdds(ligne.cote)}
-                    </span>
-                  </span>
-                </span>
-                <span className="course-meta">
-                  <span className="badge blue">{formatProbability(ligne.probabilite)}</span>
-                  {ligne.valeur !== null && ligne.valeur >= SEUIL_VALEUR ? (
-                    <span className="badge">{formatValeur(ligne.valeur)}</span>
-                  ) : null}
-                </span>
-              </Link>
-            ))}
-          </div>
-          {ecarts.length > 0 ? (
-            <>
-              <h3 style={{ marginTop: 18 }}>Désaccords avec le marché</h3>
-              <p className="small muted" style={{ marginTop: -6 }}>
-                Chevaux dont la probabilité du modèle dépasse nettement celle des cotes. Mesuré sur
-                les courses écoulées : dans ces situations le modèle annonce en moyenne près du
-                double de la fréquence réelle de victoire. C&apos;est le signe qu&apos;il est trop
-                optimiste là où il contredit le marché. À lire comme une curiosité, pas comme une
-                sélection.
-              </p>
-              <div className="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Course</th>
-                      <th className="num">N°</th>
-                      <th>Cheval</th>
-                      <th className="num">Modèle</th>
-                      <th className="num">Marché</th>
-                      <th className="num">Écart</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {ecarts.map((ligne) => (
-                      <tr key={`${ligne.course_id}-${ligne.num_pmu}`}>
-                        <td>
-                          <Link href={`/courses/${ligne.course_id}`}>
-                            C{ligne.num_course} · {formatTime(ligne.heure_depart)}
-                          </Link>
-                        </td>
-                        <td className="num">{ligne.num_pmu}</td>
-                        <td>
-                          <span className="nom-avec-avatar">
-                            <AvatarCheval nom={ligne.nom ?? String(ligne.num_pmu)} taille={24} />
-                            <span>{ligne.nom ?? "—"}</span>
-                          </span>
-                        </td>
-                        <td className="num">{formatProbability(ligne.probabilite)}</td>
-                        <td className="num">{formatProbability(ligne.proba_marche)}</td>
-                        <td className="num">
-                          <span className="badge">{formatValeur(ligne.valeur)}</span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
           ) : null}
         </section>
       ) : null}

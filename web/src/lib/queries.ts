@@ -446,29 +446,6 @@ export async function pronosticsForCourse(courseId: number): Promise<PronosticRo
   );
 }
 
-export async function meilleursPronostics(day: string): Promise<PronosticRow[]> {
-  return querySouple<PronosticRow>(
-    `select ${PRONOSTIC_COLUMNS} from v_pronostics
-     where date_course = $1::date and rang = 1
-     order by num_reunion, num_course`,
-    [day],
-  );
-}
-
-export async function valeursDuJour(
-  day: string,
-  seuil = 0.03,
-  limit = 6,
-): Promise<PronosticRow[]> {
-  return querySouple<PronosticRow>(
-    `select ${PRONOSTIC_COLUMNS} from v_pronostics
-     where date_course = $1::date and valeur is not null and valeur >= $2
-     order by valeur desc, probabilite desc
-     limit $3`,
-    [day, seuil, limit],
-  );
-}
-
 export async function derniereEvaluationModele(): Promise<EvaluationModele | null> {
   const rows = await querySouple<EvaluationModele>(
     `select modele, to_char(calcule_at, 'YYYY-MM-DD HH24:MI') as calcule_at,
@@ -481,4 +458,27 @@ export async function derniereEvaluationModele(): Promise<EvaluationModele | nul
      limit 1`,
   );
   return rows[0] ?? null;
+}
+
+export type PodiumRow = PronosticRow & {
+  rang_marche: number;
+  avec_cotes: boolean;
+};
+
+export async function podiumsDuJour(day: string, parCourse = 3): Promise<PodiumRow[]> {
+  return querySouple<PodiumRow>(
+    `select * from (
+       select ${PRONOSTIC_COLUMNS},
+              proba_marche is not null as avec_cotes,
+              row_number() over (
+                partition by course_id
+                order by proba_marche desc nulls last, probabilite desc
+              )::int as rang_marche
+       from v_pronostics
+       where date_course = $1::date
+     ) t
+     where rang_marche <= $2
+     order by num_reunion, num_course, rang_marche`,
+    [day, parCourse],
+  );
 }

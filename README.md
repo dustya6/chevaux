@@ -233,6 +233,18 @@ cotes**, et l'erreur s'aggrave à mesure que l'écart grandit. Plus l'écart est
 le suivre. L'interface présente donc ces chevaux comme un diagnostic du modèle (« désaccords avec
 le marché »), sans badge d'opportunité, et le dit explicitement dans la fiche course.
 
+### Qui va gagner : le classement suit les cotes
+
+Puisque le marché est plus juste que le modèle, la question « qui va gagner » se tranche avec les
+cotes. Mesuré sur les 2 184 courses d'évaluation : le favori des cotes gagne **31,7 %** du temps,
+celui du modèle **22,5 %**.
+
+Faut-il combiner les deux ? Un mélange log-linéaire `p ∝ p_modele^w · p_marche^(1-w)` a été ajusté
+sur les 5 095 courses d'ajustement : le poids optimal du modèle est **w = 0,00**. Le modèle
+n'apporte donc aucune information marginale sur les cotes pour désigner un vainqueur, et un mélange
+dégraderait le résultat. L'accueil et la fiche course classent donc les chevaux par probabilité
+implicite des cotes, présentée comme telle, et le modèle reste affiché en colonne secondaire.
+
 Sur la même année, la log loss hors ajustement est de **2,32 pour le modèle, 2,01 pour le marché et
 2,58 pour le hasard** : le modèle récupère environ 45 % de l'avance du marché sur le hasard, contre
 19 % sur les trois premiers mois de collecte. L'historique par cheval compte donc beaucoup.
