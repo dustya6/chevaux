@@ -179,3 +179,129 @@ def test_date_range_covers_bounds() -> None:
     assert days[0] == date(2026, 1, 1)
     assert days[-1] == date(2026, 1, 4)
     assert list(date_range(date(2026, 1, 2), date(2026, 1, 1))) == []
+
+
+def _participants_avec_cotes(participants_payload, direct: float, reference: float):
+    participants = []
+    for index, partant in enumerate(participants_payload["participants"]):
+        copie = dict(partant)
+        copie["dernierRapportDirect"] = {"rapport": direct + index}
+        copie["dernierRapportReference"] = {"rapport": reference + index}
+        participants.append(copie)
+    return participants
+
+
+def test_ingest_stores_reference_odds_and_history(
+    conn, programme_payload, participants_payload, performances_payload
+) -> None:
+    participants = _participants_avec_cotes(participants_payload, 4.0, 3.0)
+    client = StubClient(programme_payload, participants, performances_payload)
+    Ingestor(conn, client, trot_france_only=True, with_performances=True).ingest_day(DAY)
+
+    assert scalar(conn, "select count(*) from partants where cote_reference is not null") == 6
+    assert scalar(conn, "select count(*) from cotes_historique") == scalar(
+        conn, "select count(*) from partants where cote_direct is not null"
+    )
+    reference = scalar(conn, "select min(cote_reference) from partants")
+    assert float(reference) == 3.0
+
+
+def test_odds_history_does_not_repeat_identical_values(
+    conn, programme_payload, participants_payload, performances_payload
+) -> None:
+    participants = _participants_avec_cotes(participants_payload, 4.0, 3.0)
+    client = StubClient(programme_payload, participants, performances_payload)
+    ingestor = Ingestor(conn, client, trot_france_only=True, with_performances=True)
+    ingestor.ingest_day(DAY)
+    premiere_mesure = scalar(conn, "select count(*) from cotes_historique")
+
+    ingestor.ingest_day(DAY)
+
+    assert scalar(conn, "select count(*) from cotes_historique") == premiere_mesure
+
+
+def test_odds_history_records_a_new_value(
+    conn, programme_payload, participants_payload, performances_payload
+) -> None:
+    Ingestor(
+        conn,
+        StubClient(
+            programme_payload,
+            _participants_avec_cotes(participants_payload, 4.0, 3.0),
+            performances_payload,
+        ),
+        trot_france_only=True,
+        with_performances=True,
+    ).ingest_day(DAY)
+    premiere_mesure = scalar(conn, "select count(*) from cotes_historique")
+
+    Ingestor(
+        conn,
+        StubClient(
+            programme_payload,
+            _participants_avec_cotes(participants_payload, 2.5, 3.0),
+            performances_payload,
+        ),
+        trot_france_only=True,
+        with_performances=True,
+    ).ingest_day(DAY)
+
+    assert scalar(conn, "select count(*) from cotes_historique") > premiere_mesure
+    assert scalar(conn, "select count(*) from cotes_historique where cote = 2.5") == 2
+
+
+def test_cote_mouvement_view_compares_first_and_last(
+    conn, programme_payload, participants_payload, performances_payload
+) -> None:
+    Ingestor(
+        conn,
+        StubClient(
+            programme_payload,
+            _participants_avec_cotes(participants_payload, 6.0, 6.0),
+            performances_payload,
+        ),
+        trot_france_only=True,
+        with_performances=True,
+    ).ingest_day(DAY)
+    Ingestor(
+        conn,
+        StubClient(
+            programme_payload,
+            _participants_avec_cotes(participants_payload, 3.0, 6.0),
+            performances_payload,
+        ),
+        trot_france_only=True,
+        with_performances=True,
+    ).ingest_day(DAY)
+
+    ligne = conn.execute(
+        "select cote_ouverture, cote_derniere, releves from v_cote_mouvement order by num_pmu limit 1"
+    ).fetchone()
+    assert float(ligne[0]) == 6.0
+    assert float(ligne[1]) == 3.0
+    assert ligne[2] == 2
+
+
+def test_init_db_migrates_a_database_without_odds_columns(conn) -> None:
+    conn.execute("alter table partants drop column if exists cote_reference cascade")
+    conn.execute("drop table if exists cotes_historique cascade")
+    conn.commit()
+
+    db.init_db(conn)
+
+    colonne = scalar(
+        conn,
+        """select count(*) from information_schema.columns
+           where table_name = 'partants' and column_name = 'cote_reference'""",
+    )
+    table = scalar(
+        conn,
+        "select count(*) from information_schema.tables where table_name = 'cotes_historique'",
+    )
+    vue = scalar(
+        conn,
+        "select count(*) from information_schema.views where table_name = 'v_cote_mouvement'",
+    )
+    assert colonne == 1
+    assert table == 1
+    assert vue == 1

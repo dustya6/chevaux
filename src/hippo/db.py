@@ -88,14 +88,15 @@ insert into partants (course_id, num_pmu, cheval_id, nom, age, sexe, race, drive
                       gains_carriere_centimes, gains_victoires_centimes,
                       gains_place_centimes, gains_annee_centimes,
                       gains_annee_precedente_centimes, place, statut, cote_direct,
-                      reduction_km_ms, temps_obtenu_ms)
+                      cote_reference, reduction_km_ms, temps_obtenu_ms)
 values (%(course_id)s, %(num_pmu)s, %(cheval_id)s, %(nom)s, %(age)s, %(sexe)s, %(race)s,
         %(driver)s, %(entraineur)s, %(eleveur)s, %(proprietaire)s, %(deferre)s,
         %(oeilleres)s, %(musique)s, %(nb_courses)s, %(nb_victoires)s, %(nb_places)s,
         %(nb_places_2)s, %(nb_places_3)s, %(gains_carriere_centimes)s,
         %(gains_victoires_centimes)s, %(gains_place_centimes)s,
         %(gains_annee_centimes)s, %(gains_annee_precedente_centimes)s, %(place)s,
-        %(statut)s, %(cote_direct)s, %(reduction_km_ms)s, %(temps_obtenu_ms)s)
+        %(statut)s, %(cote_direct)s, %(cote_reference)s, %(reduction_km_ms)s,
+        %(temps_obtenu_ms)s)
 on conflict (course_id, num_pmu) do update
 set cheval_id = excluded.cheval_id,
     nom = excluded.nom,
@@ -122,6 +123,7 @@ set cheval_id = excluded.cheval_id,
     place = coalesce(excluded.place, partants.place),
     statut = excluded.statut,
     cote_direct = coalesce(excluded.cote_direct, partants.cote_direct),
+    cote_reference = coalesce(excluded.cote_reference, partants.cote_reference),
     reduction_km_ms = coalesce(excluded.reduction_km_ms, partants.reduction_km_ms),
     temps_obtenu_ms = coalesce(excluded.temps_obtenu_ms, partants.temps_obtenu_ms)
 """
@@ -194,6 +196,20 @@ def upsert_chevaux(conn: Connection, rows: Iterable[dict[str, Any]]) -> int:
 
 def upsert_partants(conn: Connection, rows: Iterable[dict[str, Any]]) -> int:
     return _executemany(conn, PARTANT_SQL, list(rows))
+
+
+COTE_HISTORIQUE_SQL = """
+insert into cotes_historique (course_id, num_pmu, cote)
+select %(course_id)s, %(num_pmu)s, %(cote)s
+where not exists (
+    select 1 from cotes_historique
+    where course_id = %(course_id)s and num_pmu = %(num_pmu)s and cote = %(cote)s
+)
+"""
+
+
+def insert_cotes(conn: Connection, rows: Iterable[dict[str, Any]]) -> int:
+    return _executemany(conn, COTE_HISTORIQUE_SQL, list(rows))
 
 
 def upsert_performances(conn: Connection, rows: Iterable[dict[str, Any]]) -> int:

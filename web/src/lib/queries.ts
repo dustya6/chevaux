@@ -44,6 +44,7 @@ export type PartantRow = {
   place: number | null;
   statut: string | null;
   cote_direct: number | null;
+  cote_reference: number | null;
   reduction_km_ms: number | null;
   temps_obtenu_ms: number | null;
 };
@@ -163,6 +164,7 @@ export type PronosticRow = {
   rang: number;
   probabilite: number;
   cote: number | null;
+  cote_reference: number | null;
   proba_marche: number | null;
   valeur: number | null;
   score: number;
@@ -203,6 +205,7 @@ const PRONOSTIC_COLUMNS = `
   rang,
   probabilite,
   cote,
+  cote_reference,
   proba_marche,
   valeur,
   score,
@@ -287,6 +290,7 @@ export async function partantsForCourse(courseId: number): Promise<PartantRow[]>
             oeilleres, musique, nb_courses, nb_victoires, nb_places,
             (gains_carriere_centimes::float8 / 100) as gains_eur,
             place, statut, cote_direct::float8 as cote_direct,
+            cote_reference::float8 as cote_reference,
             reduction_km_ms, temps_obtenu_ms
      from partants
      where course_id = $1
@@ -458,6 +462,29 @@ export async function deferrageStats(): Promise<DeferrageRow[]> {
             taux_victoire_pct::float8 as taux
      from v_stats_deferrage
      order by departs desc`,
+  );
+}
+
+export type CoteMouvement = {
+  num_pmu: number;
+  cote_ouverture: number | null;
+  cote_derniere: number | null;
+  cote_min: number | null;
+  cote_max: number | null;
+  releves: number;
+};
+
+export async function mouvementsCotes(courseId: number): Promise<CoteMouvement[]> {
+  return querySouple<CoteMouvement>(
+    `select num_pmu,
+            cote_ouverture::float8 as cote_ouverture,
+            cote_derniere::float8 as cote_derniere,
+            cote_min::float8 as cote_min,
+            cote_max::float8 as cote_max,
+            releves
+     from v_cote_mouvement
+     where course_id = $1`,
+    [courseId],
   );
 }
 

@@ -152,6 +152,18 @@ class Ingestor:
                 partants.append(row)
         db.upsert_chevaux(self._conn, chevaux)
         report.partants += db.upsert_partants(self._conn, partants)
+        db.insert_cotes(
+            self._conn,
+            [
+                {
+                    "course_id": row["course_id"],
+                    "num_pmu": row["num_pmu"],
+                    "cote": row["cote_direct"],
+                }
+                for row in partants
+                if row.get("cote_direct") is not None
+            ],
+        )
         if not self._with_performances or not participants:
             return
         cheval_ids = {cheval["nom"]: cheval["id_cheval"] for cheval in chevaux}

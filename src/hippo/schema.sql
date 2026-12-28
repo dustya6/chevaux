@@ -168,6 +168,15 @@ alter table reunions add column if not exists meteo_prevision_at timestamptz;
 alter table courses add column if not exists conditions text;
 alter table partants add column if not exists reduction_km_ms integer;
 alter table partants add column if not exists temps_obtenu_ms integer;
+alter table partants add column if not exists cote_reference numeric(8, 2);
+
+create table if not exists cotes_historique (
+    course_id bigint not null references courses (id) on delete cascade,
+    num_pmu smallint not null,
+    releve_at timestamptz not null default now(),
+    cote numeric(8, 2) not null,
+    primary key (course_id, num_pmu, releve_at)
+);
 
 do $$
 declare
@@ -198,3 +207,4 @@ create index if not exists idx_performances_nom on performances (nom_cheval, dat
 create index if not exists idx_meteos_date on meteos (date_course);
 create index if not exists idx_pronostics_course on pronostics (course_id);
 create index if not exists idx_evaluations_modele on evaluations_modele (modele, id desc);
+create index if not exists idx_cotes_historique on cotes_historique (course_id, num_pmu, releve_at desc);

@@ -642,6 +642,35 @@ th.num {
   font-variant-numeric: tabular-nums;
 }
 
+.cote-valeur {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+
+.cote-ecart {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.cote-ecart--podium {
+  display: block;
+  font-size: 11px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.cote-ecart.baisse {
+  color: var(--green);
+}
+
+.cote-ecart.hausse {
+  color: var(--muted);
+}
+
 /* ---------- avatars et pictos ---------- */
 
 .avatar-cheval {
@@ -801,7 +830,7 @@ th.num {
 
 .podium-ligne {
   display: grid;
-  grid-template-columns: 22px 26px minmax(0, 1fr) 62px 48px 34px;
+  grid-template-columns: 22px 26px minmax(0, 1fr) 62px 48px 48px;
   align-items: center;
   gap: 9px;
   font-size: 14px;

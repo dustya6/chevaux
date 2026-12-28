@@ -151,6 +151,24 @@ def test_partant_row_keeps_decimal_odds(participants_payload) -> None:
     assert row["cote_direct"] == pytest.approx(3.6)
 
 
+def test_partant_row_keeps_reference_odds(participants_payload) -> None:
+    partant = dict(participants_payload["participants"][0])
+    partant["dernierRapportDirect"] = {"rapport": 3.6}
+    partant["dernierRapportReference"] = {"rapport": 3.3}
+    row = partant_row(1, partant, {})
+    assert row is not None
+    assert row["cote_direct"] == pytest.approx(3.6)
+    assert row["cote_reference"] == pytest.approx(3.3)
+
+
+def test_partant_row_tolerates_missing_reference_odds(participants_payload) -> None:
+    partant = dict(participants_payload["participants"][0])
+    partant.pop("dernierRapportReference", None)
+    row = partant_row(1, partant, {})
+    assert row is not None
+    assert row["cote_reference"] is None
+
+
 def test_partant_row_falls_back_on_arrivee(participants_payload) -> None:
     partant = dict(participants_payload["participants"][0])
     partant["numPmu"] = 9

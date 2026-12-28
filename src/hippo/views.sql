@@ -82,6 +82,7 @@ select
     p.deferre,
     p.place,
     p.cote_direct,
+    p.cote_reference,
     p.reduction_km_ms,
     p.gains_carriere_centimes
 from partants p
@@ -198,6 +199,7 @@ select
     row_number() over (partition by pr.course_id order by pr.probabilite desc, pr.num_pmu)::int as rang,
     pr.probabilite::float8 as probabilite,
     pr.cote::float8 as cote,
+    p.cote_reference::float8 as cote_reference,
     pr.proba_marche::float8 as proba_marche,
     pr.valeur::float8 as valeur,
     pr.score::float8 as score,
@@ -207,6 +209,20 @@ select
 from pronostics pr
 join courses c on c.id = pr.course_id
 left join partants p on p.course_id = pr.course_id and p.num_pmu = pr.num_pmu;
+
+create or replace view v_cote_mouvement as
+select
+    h.course_id,
+    h.num_pmu,
+    (array_agg(h.cote order by h.releve_at))[1] as cote_ouverture,
+    (array_agg(h.cote order by h.releve_at desc))[1] as cote_derniere,
+    min(h.cote) as cote_min,
+    max(h.cote) as cote_max,
+    min(h.releve_at) as premier_releve_at,
+    max(h.releve_at) as dernier_releve_at,
+    count(*)::int as releves
+from cotes_historique h
+group by h.course_id, h.num_pmu;
 
 create or replace view v_evaluations_modele as
 select

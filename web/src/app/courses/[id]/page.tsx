@@ -47,6 +47,25 @@ function PlaceCell({ place, statut }: { place: number | null; statut: string | n
   return <span className="muted">—</span>;
 }
 
+function EcartCote({ cote, reference }: { cote: number | null; reference: number | null }) {
+  if (cote === null || reference === null || reference <= 0) return null;
+  const ecart = Math.round((100 * (cote - reference)) / reference);
+  if (Math.abs(ecart) < 5) return null;
+  const baisse = ecart < 0;
+  return (
+    <span
+      className={`cote-ecart ${baisse ? "baisse" : "hausse"}`}
+      title={
+        baisse
+          ? `Cote de référence ${formatOdds(reference)} : le cheval est plus joué qu'à l'ouverture`
+          : `Cote de référence ${formatOdds(reference)} : le cheval est moins joué qu'à l'ouverture`
+      }
+    >
+      {baisse ? "▼" : "▲"} {Math.abs(ecart)} %
+    </span>
+  );
+}
+
 export default async function CoursePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const courseId = Number.parseInt(id, 10);
@@ -364,7 +383,10 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
                       {formatDeferre(partant.deferre)}
                     </span>
                   </td>
-                  <td className="num">{formatOdds(partant.cote_direct)}</td>
+                  <td className="num">
+                    <span className="cote-valeur">{formatOdds(partant.cote_direct)}</span>
+                    <EcartCote cote={partant.cote_direct} reference={partant.cote_reference} />
+                  </td>
                   <td className="num">{formatReduction(partant.reduction_km_ms)}</td>
                   <td className="num">
                     <PlaceCell place={partant.place} statut={partant.statut} />
@@ -374,6 +396,13 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
             </tbody>
           </table>
         </div>
+        <p className="small muted" style={{ margin: "10px 0 0" }}>
+          Colonne cote : la valeur actuelle, puis l&apos;écart avec la cote de référence du PMU
+          (celle de l&apos;ouverture des paris). <span className="cote-ecart baisse">▼</span> signifie
+          que le cheval est plus joué qu&apos;à l&apos;ouverture,{" "}
+          <span className="cote-ecart hausse">▲</span> qu&apos;il est délaissé. Les écarts inférieurs
+          à 5 % ne sont pas affichés : ils relèvent du bruit.
+        </p>
       </div>
 
       {course.conditions ? (

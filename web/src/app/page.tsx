@@ -55,6 +55,18 @@ function groupByReunion(courses: CourseRow[]): ReunionGroup[] {
   return [...groups.values()].sort((a, b) => a.numReunion - b.numReunion);
 }
 
+function EcartPodium({ cote, reference }: { cote: number | null; reference: number | null }) {
+  if (cote === null || reference === null || reference <= 0) return null;
+  const ecart = Math.round((100 * (cote - reference)) / reference);
+  if (Math.abs(ecart) < 10) return null;
+  return (
+    <span className={`cote-ecart cote-ecart--podium ${ecart < 0 ? "baisse" : "hausse"}`}>
+      {ecart < 0 ? "▼" : "▲"}
+      {Math.abs(ecart)}
+    </span>
+  );
+}
+
 function today(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
 }
@@ -226,7 +238,7 @@ export default async function HomePage({
           </div>
           <p className="small muted" style={{ marginTop: -4 }}>
             {avec_cotes
-              ? "Les trois premiers de chaque course, classés par les cotes du marché. Sur les courses déjà courues, le favori des cotes gagne 3 fois sur 10, le favori du modèle 2 fois sur 10 : le classement suit donc les cotes, pas le modèle."
+              ? "Les trois premiers de chaque course, classés par les cotes du marché. Sur les courses déjà courues, le favori des cotes gagne 3 fois sur 10, le favori du modèle 2 fois sur 10 : le classement suit donc les cotes, pas le modèle. Sous la cote, la flèche donne son évolution depuis l'ouverture des paris : ▼ le cheval est plus joué qu'au départ, ▲ il est délaissé."
               : "Aucune cote disponible pour cette journée : le classement utilise l'estimation du modèle, nettement moins fiable."}
           </p>
           {cotesAnciennes && avec_cotes ? (
@@ -280,7 +292,10 @@ export default async function HomePage({
                         <span className="podium-chance">
                           {formatProbability(ligne.proba_marche ?? ligne.probabilite)}
                         </span>
-                        <span className="podium-cote">{formatOdds(ligne.cote)}</span>
+                        <span className="podium-cote">
+                          {formatOdds(ligne.cote)}
+                          <EcartPodium cote={ligne.cote} reference={ligne.cote_reference} />
+                        </span>
                       </li>
                     ))}
                   </ol>
