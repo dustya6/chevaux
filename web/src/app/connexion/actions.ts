@@ -15,7 +15,8 @@ export async function demanderLienAction(donnees: FormData): Promise<void> {
   let resultat;
   try {
     resultat = await demanderLien(email);
-  } catch {
+  } catch (erreur) {
+    console.error("[connexion] demande de lien impossible :", erreur);
     redirect("/connexion?erreur=serveur");
   }
 
