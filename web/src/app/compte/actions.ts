@@ -44,6 +44,25 @@ export async function revenirGratuitAction(): Promise<void> {
   revalidatePath("/courses");
 }
 
+export async function supprimerCompteAction(donnees: FormData): Promise<void> {
+  if (donnees.get("confirmation") !== "oui") {
+    redirect("/compte?erreur=confirmation");
+  }
+  const utilisateur = await utilisateurCourant();
+  if (utilisateur === null) redirect("/connexion");
+
+  try {
+    await query(`delete from jetons_connexion where email = $1`, [utilisateur.email]);
+    await query(`delete from utilisateurs where id = $1`, [utilisateur.id]);
+  } catch (erreur) {
+    console.error("[compte] suppression impossible :", erreur);
+    redirect("/compte?erreur=suppression");
+  }
+
+  await deconnecter();
+  redirect("/connexion?compte=supprime");
+}
+
 export async function deconnexionAction(): Promise<void> {
   await deconnecter();
   redirect("/");

@@ -4,14 +4,19 @@ import { redirect } from "next/navigation";
 import { modeMaquette, utilisateurCourant } from "@/lib/auth";
 import { formatMoment } from "@/lib/format";
 import { estPremium, PRIX } from "@/lib/premium";
-import { activerPremiumAction, deconnexionAction, revenirGratuitAction } from "./actions";
+import {
+  activerPremiumAction,
+  deconnexionAction,
+  revenirGratuitAction,
+  supprimerCompteAction,
+} from "./actions";
 
 export const dynamic = "force-dynamic";
 
 export default async function ComptePage({
   searchParams,
 }: {
-  searchParams: Promise<{ bienvenue?: string }>;
+  searchParams: Promise<{ bienvenue?: string; erreur?: string }>;
 }) {
   const params = await searchParams;
   const utilisateur = await utilisateurCourant();
@@ -112,10 +117,39 @@ export default async function ComptePage({
         <h2>Données personnelles</h2>
         <p className="muted small">
           Seule ton adresse email est enregistrée, avec la date de ta dernière connexion et le
-          statut de ton abonnement. Aucune donnée de navigation, aucun cookie publicitaire. Pour
-          supprimer ton compte et tout ce qui s&apos;y rattache, écris-nous : la suppression est
-          définitive et immédiate.
+          statut de ton abonnement. Aucune donnée de navigation, aucun cookie publicitaire. Les
+          adresses IP des tentatives de connexion sont hachées et effacées au bout de sept jours.
         </p>
+      </div>
+
+      {params.erreur === "confirmation" ? (
+        <p className="notice notice--erreur" style={{ marginTop: 16 }}>
+          Coche la case de confirmation avant de supprimer le compte.
+        </p>
+      ) : null}
+
+      {params.erreur === "suppression" ? (
+        <p className="notice notice--erreur" style={{ marginTop: 16 }}>
+          La suppression n&apos;a pas abouti. Réessaie dans un instant.
+        </p>
+      ) : null}
+
+      <div className="card card-danger" style={{ marginTop: 20 }}>
+        <h2>Supprimer mon compte</h2>
+        <p className="muted small">
+          Cette action supprime immédiatement ton adresse email, ton abonnement, tes sessions et
+          tes liens de connexion. Elle est définitive : le même email pourra rouvrir un compte
+          vierge plus tard, mais rien de l&apos;ancien ne sera conservé.
+        </p>
+        <form action={supprimerCompteAction} className="auth-form">
+          <label className="case">
+            <input type="checkbox" name="confirmation" value="oui" required />
+            <span>Je comprends que la suppression est définitive.</span>
+          </label>
+          <button type="submit" className="button danger">
+            Supprimer définitivement mon compte
+          </button>
+        </form>
       </div>
     </div>
   );

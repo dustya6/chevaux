@@ -9,7 +9,13 @@ export const dynamic = "force-dynamic";
 export default async function ConnexionPage({
   searchParams,
 }: {
-  searchParams: Promise<{ erreur?: string; envoye?: string; recent?: string; maquette?: string }>;
+  searchParams: Promise<{
+    erreur?: string;
+    envoye?: string;
+    recent?: string;
+    maquette?: string;
+    compte?: string;
+  }>;
 }) {
   const params = await searchParams;
   const utilisateur = await utilisateurCourant();
@@ -37,6 +43,13 @@ export default async function ConnexionPage({
           {params.erreur === "email" ? (
             <p className="notice notice--erreur">
               Cette adresse ne semble pas valide. Vérifie-la et recommence.
+            </p>
+          ) : null}
+
+          {params.compte === "supprime" ? (
+            <p className="notice">
+              Ton compte et toutes les données qui y étaient rattachées ont été supprimés. Tu peux
+              en rouvrir un à tout moment avec la même adresse.
             </p>
           ) : null}
 

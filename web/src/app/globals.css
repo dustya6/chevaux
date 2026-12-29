@@ -1587,3 +1587,37 @@ td.num {
     display: none;
   }
 }
+
+/* ---------- zone dangereuse ---------- */
+
+.card-danger {
+  border-color: #f3c4c0;
+  background: linear-gradient(180deg, #fffafa, var(--surface));
+}
+
+.button.danger {
+  background: var(--red);
+  border-color: var(--red);
+  color: #ffffff;
+}
+
+.button.danger:hover {
+  background: #92150c;
+  border-color: #92150c;
+}
+
+.case {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 13.5px;
+  color: var(--text-soft);
+  cursor: pointer;
+}
+
+.case input {
+  margin-top: 3px;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--red);
+}
