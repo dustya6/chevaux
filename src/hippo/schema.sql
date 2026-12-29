@@ -244,3 +244,13 @@ create table if not exists jetons_connexion (
 
 create index if not exists idx_sessions_utilisateur on sessions (utilisateur_id);
 create index if not exists idx_jetons_connexion_email on jetons_connexion (email, cree_le desc);
+
+-- Limitation de debit des tentatives (adresse IP hachee, jamais en clair).
+create table if not exists tentatives (
+    id bigint generated always as identity primary key,
+    action text not null,
+    ip_hache text not null,
+    cree_le timestamptz not null default now()
+);
+
+create index if not exists idx_tentatives_action on tentatives (action, ip_hache, cree_le desc);

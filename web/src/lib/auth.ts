@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { cookies, headers } from "next/headers";
 
 import { query } from "./db";
+import { limiterSessions, limiteAtteinte, noterTentative, purger } from "./securite";
 
 export const COOKIE_SESSION = "chevaux_session";
 const DUREE_SESSION_JOURS = 30;
@@ -52,13 +53,19 @@ export async function utilisateurCourant(): Promise<Utilisateur | null> {
 }
 
 export type ResultatDemandeLien =
-  | { statut: "envoye"; lien: string | null }
-  | { statut: "trop_recent"; lien: null }
-  | { statut: "email_invalide"; lien: null };
+  | { statut: "envoye"; jeton: string | null }
+  | { statut: "trop_recent"; jeton: null }
+  | { statut: "trop_de_requetes"; jeton: null }
+  | { statut: "email_invalide"; jeton: null };
 
 export async function demanderLien(emailSaisi: string): Promise<ResultatDemandeLien> {
   const email = normaliserEmail(emailSaisi);
-  if (email === null) return { statut: "email_invalide", lien: null };
+  if (email === null) return { statut: "email_invalide", jeton: null };
+
+  if (await limiteAtteinte("lien", { maximum: 5, fenetreMinutes: 15 })) {
+    return { statut: "trop_de_requetes", jeton: null };
+  }
+  await noterTentative("lien");
 
   const recents = await query<{ compte: number }>(
     `select count(*)::int as compte from jetons_connexion
@@ -66,7 +73,7 @@ export async function demanderLien(emailSaisi: string): Promise<ResultatDemandeL
        and cree_le > now() - make_interval(mins => 1)`,
     [email],
   );
-  if ((recents[0]?.compte ?? 0) > 0) return { statut: "trop_recent", lien: null };
+  if ((recents[0]?.compte ?? 0) > 0) return { statut: "trop_recent", jeton: null };
 
   const jeton = jetonAleatoire();
   await query(
@@ -77,7 +84,8 @@ export async function demanderLien(emailSaisi: string): Promise<ResultatDemandeL
 
   const lien = `${await baseUrl()}/connexion/verifier?jeton=${jeton}`;
   const envoi = await envoyerLienMagique(email, lien);
-  return { statut: "envoye", lien: envoi === "journal" ? lien : null };
+  const affichable = envoi === "journal" && (await modeMaquette());
+  return { statut: "envoye", jeton: affichable ? jeton : null };
 }
 
 export async function consommerJeton(jeton: string): Promise<boolean> {
@@ -110,6 +118,9 @@ export async function consommerJeton(jeton: string): Promise<boolean> {
      values ($1, $2, now() + make_interval(days => $3))`,
     [hacher(jetonSession), utilisateurId, DUREE_SESSION_JOURS],
   );
+
+  await limiterSessions(utilisateurId);
+  await purger();
 
   const magasin = await cookies();
   magasin.set(COOKIE_SESSION, jetonSession, {

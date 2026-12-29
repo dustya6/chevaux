@@ -16,7 +16,8 @@ export default async function ConnexionPage({
   if (utilisateur) redirect("/compte");
 
   const maquette = await modeMaquette();
-  const lienMaquette = params.maquette ? decodeURIComponent(params.maquette) : null;
+  const jetonAffiche =
+    params.maquette && /^[a-f0-9]{64}$/.test(params.maquette) ? params.maquette : null;
 
   return (
     <div className="shell">
@@ -36,6 +37,13 @@ export default async function ConnexionPage({
           {params.erreur === "email" ? (
             <p className="notice notice--erreur">
               Cette adresse ne semble pas valide. Vérifie-la et recommence.
+            </p>
+          ) : null}
+
+          {params.erreur === "limite" ? (
+            <p className="notice notice--erreur">
+              Trop de demandes depuis cet appareil. Patiente un quart d&apos;heure avant de
+              réessayer.
             </p>
           ) : null}
 
@@ -67,16 +75,18 @@ export default async function ConnexionPage({
             </div>
           ) : null}
 
-          {lienMaquette ? (
+          {maquette && jetonAffiche ? (
             <div className="notice notice--maquette">
               <p>
                 <strong>Mode maquette.</strong> Aucun service d&apos;email n&apos;est configuré :
                 le lien s&apos;affiche ici au lieu d&apos;être envoyé. En production, il part par
                 email et cette encadré disparaît.
               </p>
-              <p className="mono small lien-maquette">{lienMaquette}</p>
+              <p className="mono small lien-maquette">
+                /connexion/verifier?jeton={jetonAffiche}
+              </p>
               <p>
-                <a href={lienMaquette} className="button">
+                <a href={`/connexion/verifier?jeton=${jetonAffiche}`} className="button">
                   Ouvrir ma session
                 </a>
               </p>
