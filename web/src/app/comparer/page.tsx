@@ -4,9 +4,12 @@ import { AvatarCheval } from "@/components/avatar-cheval";
 
 import {
   analyser,
+  couleurCheval,
+  distanceFavoriteExacte,
   formaterDernieres,
   libellePiste,
   profil,
+  tauxTop5,
   type ProfilCheval,
   type Repartition,
 } from "@/lib/comparaison";
@@ -15,12 +18,11 @@ import {
   nomsChevaux,
   partantsDeLaCourse,
   sortiesDesChevaux,
+  statsProfessionnelsPeriode,
   type ChevalNom,
 } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
-
-export const COULEURS = ["#0e7a6a", "#b45309", "#4c5fd5", "#9c2f63", "#5b6b12"];
 
 const MAX_CHEVAUX = 5;
 
@@ -125,16 +127,32 @@ export default async function ComparerPage({
     sortiesParId.set(sortie.cheval_id, [...(sortiesParId.get(sortie.cheval_id) ?? []), sortie]);
   }
 
-  const chevaux = ids.map((id, index) => {
+  const couleursPrises: string[] = [];
+  const chevaux = ids.map((id) => {
     const nom = nomParId.get(id) ?? id;
+    const couleur = couleurCheval(id, couleursPrises);
+    couleursPrises.push(couleur);
     return {
       cheval_id: id,
       nom,
-      couleur: COULEURS[index % COULEURS.length],
+      couleur,
       profil: profil(sortiesParId.get(id) ?? []),
     };
   });
   const analyses = analyser(chevaux);
+
+  const driversPrincipaux = chevaux
+    .map((cheval) => cheval.profil.driver_principal?.nom)
+    .filter((nom): nom is string => Boolean(nom));
+  const entraineursPrincipaux = chevaux
+    .map((cheval) => cheval.profil.entraineur_principal?.nom)
+    .filter((nom): nom is string => Boolean(nom));
+  const [statsDrivers, statsEntraineurs] = await Promise.all([
+    statsProfessionnelsPeriode("drivers", driversPrincipaux, 12),
+    statsProfessionnelsPeriode("entraineurs", entraineursPrincipaux, 12),
+  ]);
+  const driverParNom = new Map(statsDrivers.map((ligne) => [ligne.nom, ligne]));
+  const entraineurParNom = new Map(statsEntraineurs.map((ligne) => [ligne.nom, ligne]));
   const lienSans = (id: string) => lienComparer(ids.filter((element) => element !== id));
 
   return (
@@ -243,7 +261,15 @@ export default async function ComparerPage({
                     },
                     {
                       libelle: "Distance préférée",
-                      valeur: (profilCheval: ProfilCheval) => profilCheval.distance_favorite ?? "—",
+                      valeur: (profilCheval: ProfilCheval) =>
+                        profilCheval.distance_exacte ?? profilCheval.distance_favorite ?? "—",
+                    },
+                    {
+                      libelle: "Dans les 5 premiers",
+                      valeur: (profilCheval: ProfilCheval) => {
+                        const valeur = tauxTop5(profilCheval.dernieres);
+                        return valeur === null ? "—" : `${valeur.toFixed(1).replace(".", ",")} %`;
+                      },
                     },
                     {
                       libelle: "Dernières courses",
@@ -316,8 +342,21 @@ export default async function ComparerPage({
                     <strong>{cheval.profil.driver_principal?.nom ?? "—"}</strong>
                     <span className="small muted">
                       {cheval.profil.driver_principal
-                        ? `${cheval.profil.driver_principal.victoires} victoire(s) en ${cheval.profil.driver_principal.courses} avec ce cheval`
+                        ? `avec ce cheval : ${cheval.profil.driver_principal.victoires} victoire(s) en ${cheval.profil.driver_principal.courses}`
                         : "aucune donnée"}
+                    </span>
+                    <span className="small">
+                      {(() => {
+                        const nom = cheval.profil.driver_principal?.nom;
+                        const stat = nom ? driverParNom.get(nom) : undefined;
+                        if (!stat) return <span className="muted">sur 12 mois : pas de course mesurée</span>;
+                        return (
+                          <>
+                            sur 12 mois : {stat.taux.toFixed(1).replace(".", ",")} % de victoires
+                            sur {stat.courses} courses
+                          </>
+                        );
+                      })()}
                     </span>
                   </div>
                   <div className="compare-entourage">
@@ -325,8 +364,21 @@ export default async function ComparerPage({
                     <strong>{cheval.profil.entraineur_principal?.nom ?? "—"}</strong>
                     <span className="small muted">
                       {cheval.profil.entraineur_principal
-                        ? `${cheval.profil.entraineur_principal.victoires} victoire(s) en ${cheval.profil.entraineur_principal.courses} avec ce cheval`
+                        ? `avec ce cheval : ${cheval.profil.entraineur_principal.victoires} victoire(s) en ${cheval.profil.entraineur_principal.courses}`
                         : "aucune donnée"}
+                    </span>
+                    <span className="small">
+                      {(() => {
+                        const nom = cheval.profil.entraineur_principal?.nom;
+                        const stat = nom ? entraineurParNom.get(nom) : undefined;
+                        if (!stat) return <span className="muted">sur 12 mois : pas de course mesurée</span>;
+                        return (
+                          <>
+                            sur 12 mois : {stat.taux.toFixed(1).replace(".", ",")} % de victoires
+                            sur {stat.courses} courses
+                          </>
+                        );
+                      })()}
                     </span>
                   </div>
                 </div>

@@ -766,3 +766,33 @@ export async function partantsDeLaCourse(courseId: number): Promise<PartantCompa
     [courseId],
   );
 }
+
+export type StatsProfessionnel = {
+  nom: string;
+  courses: number;
+  victoires: number;
+  taux: number;
+};
+
+export async function statsProfessionnelsPeriode(
+  role: "drivers" | "entraineurs",
+  noms: string[],
+  mois = 12,
+): Promise<StatsProfessionnel[]> {
+  if (noms.length === 0) return [];
+  const colonne = role === "drivers" ? "p.driver" : "p.entraineur";
+  return querySouple<StatsProfessionnel>(
+    `select ${colonne} as nom,
+            count(*)::int as courses,
+            (count(*) filter (where p.place = 1))::int as victoires,
+            round(100.0 * count(*) filter (where p.place = 1) / nullif(count(*), 0), 1)::float8 as taux
+     from partants p
+     join courses c on c.id = p.course_id
+     where c.arrivee_definitive
+       and p.statut = 'PARTANT'
+       and ${colonne} = any($1::text[])
+       and c.date_course >= current_date - make_interval(months => $2)
+     group by ${colonne}`,
+    [noms, mois],
+  );
+}

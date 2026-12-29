@@ -35,6 +35,7 @@ export type ProfilCheval = {
   par_hippodrome: Repartition[];
   par_piste: Repartition[];
   distance_favorite: string | null;
+  distance_exacte: string | null;
   regularite: number | null;
   driver_principal: { nom: string; courses: number; victoires: number } | null;
   entraineur_principal: { nom: string; courses: number; victoires: number } | null;
@@ -148,6 +149,7 @@ export function profil(sorties: Sortie[]): ProfilCheval {
     par_hippodrome: parHippodrome,
     par_piste: parPiste,
     distance_favorite: meilleure && meilleure.taux_podium > 0 ? meilleure.cle : null,
+    distance_exacte: distanceFavoriteExacte(ordonnees),
     regularite: regularite(ordonnees),
     driver_principal: principal(ordonnees, (sortie) => sortie.driver),
     entraineur_principal: principal(ordonnees, (sortie) => sortie.entraineur),
@@ -271,4 +273,53 @@ export function analyser(
   }
 
   return resultats;
+}
+
+export const COULEURS_25 = [
+  "#0e7a6a", "#b45309", "#4c5fd5", "#9c2f63", "#5b6b12",
+  "#0b6e99", "#8a3ab0", "#a16207", "#1d7a3d", "#c2410c",
+  "#3f5f8f", "#7c2d6b", "#0f766e", "#915f00", "#2f4bb5",
+  "#a3324b", "#4d7c0f", "#6b46c1", "#0d6b5f", "#b35c00",
+  "#2563a8", "#8c2f39", "#5a7d18", "#7a3e9d", "#117a65",
+];
+
+function empreinte(valeur: string): number {
+  let total = 0;
+  for (let index = 0; index < valeur.length; index += 1) {
+    total = (total * 31 + valeur.charCodeAt(index)) % 99991;
+  }
+  return total;
+}
+
+export function couleurCheval(id: string, dejaPrises: string[]): string {
+  const depart = empreinte(id) % COULEURS_25.length;
+  for (let pas = 0; pas < COULEURS_25.length; pas += 1) {
+    const candidate = COULEURS_25[(depart + pas) % COULEURS_25.length];
+    if (!dejaPrises.includes(candidate)) return candidate;
+  }
+  return COULEURS_25[depart];
+}
+
+export function distanceFavoriteExacte(sorties: Sortie[]): string | null {
+  const gagnantes = sorties.filter((sortie) => sortie.place !== null && sortie.place <= 3);
+  const base = gagnantes.length > 0 ? gagnantes : sorties;
+  const compte = new Map<number, { total: number; podiums: number }>();
+  for (const sortie of base) {
+    if (sortie.distance_m === null) continue;
+    const courant = compte.get(sortie.distance_m) ?? { total: 0, podiums: 0 };
+    courant.total += 1;
+    if (sortie.place !== null && sortie.place <= 3) courant.podiums += 1;
+    compte.set(sortie.distance_m, courant);
+  }
+  const meilleure = [...compte.entries()]
+    .filter(([, valeur]) => valeur.total >= 2)
+    .sort((a, b) => b[1].podiums - a[1].podiums || b[1].total - a[1].total)[0];
+  if (!meilleure) return null;
+  return `${new Intl.NumberFormat("fr-FR").format(meilleure[0])} m`;
+}
+
+export function tauxTop5(sorties: Sortie[]): number | null {
+  if (sorties.length === 0) return null;
+  const dedans = sorties.filter((sortie) => sortie.place !== null && sortie.place <= 5).length;
+  return Math.round((1000 * dedans) / sorties.length) / 10;
 }
