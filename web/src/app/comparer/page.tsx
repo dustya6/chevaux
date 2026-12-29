@@ -36,8 +36,8 @@ function analyserIds(brut: string | string[] | undefined): string[] {
   return [...new Set(valeurs.map((valeur) => valeur.trim()).filter(Boolean))].slice(0, MAX_CHEVAUX);
 }
 
-function Barre({ valeur, max, couleur }: { valeur: number; max: number; couleur: string }) {
-  const largeur = max > 0 ? Math.max(2, Math.round((100 * valeur) / max)) : 0;
+function Barre({ pourcentage, couleur }: { pourcentage: number; couleur: string }) {
+  const largeur = Math.max(0, Math.min(100, pourcentage));
   return (
     <span className="compare-barre">
       <span className="compare-barre-remplie" style={{ width: `${largeur}%`, background: couleur }} />
@@ -59,14 +59,15 @@ function Repartitions({
   if (lignes.length === 0) {
     return <p className="small muted">Pas assez de courses.</p>;
   }
-  const maximum = Math.max(...lignes.map((ligne) => ligne.courses));
   return (
     <div className="stack" style={{ gap: 6 }}>
       {lignes.slice(0, 5).map((ligne) => (
         <div key={ligne.cle} className="compare-ligne">
-          <span className="compare-cle">{transforme(libelle(ligne.cle))}</span>
-          <Barre valeur={ligne.courses} max={maximum} couleur={couleur} />
-          <span className="small muted num nowrap">
+          <span className="compare-cle" title={transforme(libelle(ligne.cle))}>
+            {transforme(libelle(ligne.cle))}
+          </span>
+          <Barre pourcentage={ligne.taux_podium} couleur={couleur} />
+          <span className="small muted num nowrap" title={`${ligne.podiums} podiums en ${ligne.courses} courses`}>
             {ligne.podiums}/{ligne.courses}
           </span>
         </div>
@@ -267,7 +268,7 @@ export default async function ComparerPage({
                     {
                       libelle: "Dans les 5 premiers",
                       valeur: (profilCheval: ProfilCheval) => {
-                        const valeur = tauxTop5(profilCheval.dernieres);
+                        const valeur = profilCheval.taux_top5;
                         return valeur === null ? "—" : `${valeur.toFixed(1).replace(".", ",")} %`;
                       },
                     },
@@ -304,6 +305,10 @@ export default async function ComparerPage({
                   Plus la barre est haute, meilleure est la place. « D » = disqualifié.
                 </p>
 
+                <p className="small muted" style={{ marginBottom: 6 }}>
+                  La barre indique la part de podiums, le chiffre les podiums sur le total de
+                  courses.
+                </p>
                 <h3 style={{ marginTop: 16 }}>Par distance</h3>
                 <Repartitions
                   lignes={cheval.profil.par_distance}

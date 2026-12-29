@@ -37,6 +37,7 @@ export type ProfilCheval = {
   distance_favorite: string | null;
   distance_exacte: string | null;
   regularite: number | null;
+  taux_top5: number | null;
   driver_principal: { nom: string; courses: number; victoires: number } | null;
   entraineur_principal: { nom: string; courses: number; victoires: number } | null;
 };
@@ -151,6 +152,7 @@ export function profil(sorties: Sortie[]): ProfilCheval {
     distance_favorite: meilleure && meilleure.taux_podium > 0 ? meilleure.cle : null,
     distance_exacte: distanceFavoriteExacte(ordonnees),
     regularite: regularite(ordonnees),
+    taux_top5: tauxTop5(ordonnees),
     driver_principal: principal(ordonnees, (sortie) => sortie.driver),
     entraineur_principal: principal(ordonnees, (sortie) => sortie.entraineur),
   };

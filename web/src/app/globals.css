@@ -1243,7 +1243,7 @@ td.num {
 
 .compare-ligne {
   display: grid;
-  grid-template-columns: 128px minmax(0, 1fr) 52px;
+  grid-template-columns: 150px minmax(0, 1fr) 52px;
   align-items: center;
   gap: 8px;
 }
