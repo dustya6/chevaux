@@ -6,6 +6,7 @@ import { formatProbability } from "@/lib/format";
 import {
   catalogueChevaux,
   chevauxFiltres,
+  FILTRES_VIDES,
   nombreFiltres,
   type FiltresChevaux,
 } from "@/lib/queries";
@@ -21,6 +22,7 @@ function coche(params: Parametres, nom: string): boolean {
 function lireFiltres(params: Parametres): FiltresChevaux {
   const minimum = Number.parseInt(String(params.minimum ?? "3"), 10);
   return {
+    ...FILTRES_VIDES,
     pluie: coche(params, "pluie"),
     terrainHumide: coche(params, "terrainHumide"),
     terrainSec: coche(params, "terrainSec"),
@@ -31,6 +33,20 @@ function lireFiltres(params: Parametres): FiltresChevaux {
     longue: coche(params, "longue"),
     attele: coche(params, "attele"),
     monte: coche(params, "monte"),
+    petitPeloton: coche(params, "petitPeloton"),
+    grosPeloton: coche(params, "grosPeloton"),
+    weekEnd: coche(params, "weekEnd"),
+    parisien: coche(params, "parisien"),
+    jeune: coche(params, "jeune"),
+    age: coche(params, "age"),
+    peuCouru: coche(params, "peuCouru"),
+    deferreQuatre: coche(params, "deferreQuatre"),
+    deferreAnterieurs: coche(params, "deferreAnterieurs"),
+    protege: coche(params, "protege"),
+    favori: coche(params, "favori"),
+    outsider: coche(params, "outsider"),
+    driverEnVue: coche(params, "driverEnVue"),
+    entraineurEnVue: coche(params, "entraineurEnVue"),
     minimum: Number.isFinite(minimum) ? minimum : 3,
   };
 }
@@ -53,12 +69,41 @@ const GROUPES: { titre: string; cases: { nom: keyof FiltresChevaux; label: strin
     ],
   },
   {
-    titre: "Course",
+    titre: "La course",
     cases: [
       { nom: "courte", label: "Distance courte (2 200 m ou moins)" },
       { nom: "longue", label: "Distance longue (3 000 m ou plus)" },
       { nom: "attele", label: "Trot attelé" },
       { nom: "monte", label: "Trot monté" },
+      { nom: "petitPeloton", label: "Petit peloton (11 partants ou moins)" },
+      { nom: "grosPeloton", label: "Gros peloton (16 partants ou plus)" },
+      { nom: "weekEnd", label: "Samedi ou dimanche" },
+      { nom: "parisien", label: "Hippodrome parisien (Vincennes, Enghien)" },
+    ],
+  },
+  {
+    titre: "Le cheval",
+    cases: [
+      { nom: "jeune", label: "Jeune (5 ans ou moins)" },
+      { nom: "age", label: "D'âge (9 ans ou plus)" },
+      { nom: "peuCouru", label: "Peu couru (5 courses ou moins)" },
+      { nom: "deferreQuatre", label: "Déferré des quatre pieds" },
+      { nom: "deferreAnterieurs", label: "Déferré des antérieurs" },
+      { nom: "protege", label: "Protégé aux pieds" },
+    ],
+  },
+  {
+    titre: "Le marché",
+    cases: [
+      { nom: "favori", label: "Favori des cotes (4/1 ou moins)" },
+      { nom: "outsider", label: "Outsider (15/1 ou plus)" },
+    ],
+  },
+  {
+    titre: "Les hommes",
+    cases: [
+      { nom: "driverEnVue", label: "Driver en vue (15 % de victoires)" },
+      { nom: "entraineurEnVue", label: "Entraîneur en vue (15 % de victoires)" },
     ],
   },
 ];

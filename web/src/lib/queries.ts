@@ -708,6 +708,20 @@ export type FiltresChevaux = {
   longue: boolean;
   attele: boolean;
   monte: boolean;
+  petitPeloton: boolean;
+  grosPeloton: boolean;
+  weekEnd: boolean;
+  parisien: boolean;
+  jeune: boolean;
+  age: boolean;
+  peuCouru: boolean;
+  deferreQuatre: boolean;
+  deferreAnterieurs: boolean;
+  protege: boolean;
+  favori: boolean;
+  outsider: boolean;
+  driverEnVue: boolean;
+  entraineurEnVue: boolean;
   minimum: number;
 };
 
@@ -722,6 +736,20 @@ export const FILTRES_VIDES: FiltresChevaux = {
   longue: false,
   attele: false,
   monte: false,
+  petitPeloton: false,
+  grosPeloton: false,
+  weekEnd: false,
+  parisien: false,
+  jeune: false,
+  age: false,
+  peuCouru: false,
+  deferreQuatre: false,
+  deferreAnterieurs: false,
+  protege: false,
+  favori: false,
+  outsider: false,
+  driverEnVue: false,
+  entraineurEnVue: false,
   minimum: 3,
 };
 
@@ -746,47 +774,67 @@ function conditionsFiltres(filtres: FiltresChevaux): {
 } {
   const clauses: string[] = [];
   const libelles: string[] = [];
+  const ajouter = (actif: boolean, clause: string, libelle: string) => {
+    if (!actif) return;
+    clauses.push(clause);
+    libelles.push(libelle);
+  };
 
-  if (filtres.pluie) {
-    clauses.push("v.precipitations_jour_mm >= 3");
-    libelles.push("jour de pluie");
-  }
-  if (filtres.terrainHumide) {
-    clauses.push("v.precipitations_7j_mm >= 20");
-    libelles.push("terrain humide");
-  }
-  if (filtres.terrainSec) {
-    clauses.push("v.precipitations_7j_mm < 5");
-    libelles.push("terrain sec");
-  }
-  if (filtres.chaud) {
-    clauses.push("v.temperature_c >= 25");
-    libelles.push("chaleur");
-  }
-  if (filtres.froid) {
-    clauses.push("v.temperature_c <= 5");
-    libelles.push("froid");
-  }
-  if (filtres.vent) {
-    clauses.push("v.meteo_vent_kmh >= 30");
-    libelles.push("vent fort");
-  }
-  if (filtres.courte) {
-    clauses.push("c.distance_m <= 2200");
-    libelles.push("distance courte");
-  }
-  if (filtres.longue) {
-    clauses.push("c.distance_m >= 3000");
-    libelles.push("distance longue");
-  }
-  if (filtres.attele) {
-    clauses.push("c.specialite like 'TROT\\_ATTELE%'");
-    libelles.push("trot attelé");
-  }
-  if (filtres.monte) {
-    clauses.push("c.specialite like 'TROT\\_MONTE%'");
-    libelles.push("trot monté");
-  }
+  ajouter(filtres.pluie, "v.precipitations_jour_mm >= 3", "jour de pluie");
+  ajouter(filtres.terrainHumide, "v.precipitations_7j_mm >= 20", "terrain humide");
+  ajouter(filtres.terrainSec, "v.precipitations_7j_mm < 5", "terrain sec");
+  ajouter(filtres.vent, "v.meteo_vent_kmh >= 30", "vent fort");
+
+  ajouter(filtres.chaud, "v.temperature_c >= 25", "chaleur");
+  ajouter(filtres.froid, "v.temperature_c <= 5", "froid");
+
+  ajouter(filtres.courte, "c.distance_m <= 2200", "distance courte");
+  ajouter(filtres.longue, "c.distance_m >= 3000", "distance longue");
+  ajouter(filtres.attele, "c.specialite like 'TROT\\_ATTELE%'", "trot attelé");
+  ajouter(filtres.monte, "c.specialite like 'TROT\\_MONTE%'", "trot monté");
+  ajouter(filtres.petitPeloton, "c.nb_declares_partants <= 11", "petit peloton");
+  ajouter(filtres.grosPeloton, "c.nb_declares_partants >= 16", "gros peloton");
+  ajouter(filtres.weekEnd, "extract(isodow from c.date_course) >= 6", "le week-end");
+  ajouter(
+    filtres.parisien,
+    "c.hippodrome_code in ('VIN', 'ENG')",
+    "hippodrome parisien",
+  );
+
+  ajouter(filtres.jeune, "p.age <= 5", "cheval jeune (5 ans ou moins)");
+  ajouter(filtres.age, "p.age >= 9", "cheval d'âge (9 ans ou plus)");
+  ajouter(filtres.peuCouru, "coalesce(p.nb_courses, 0) <= 5", "cheval peu couru");
+  ajouter(
+    filtres.deferreQuatre,
+    "p.deferre like 'DEFERRE\\_ANTERIEURS\\_POSTERIEURS%'",
+    "déferré des quatre pieds",
+  );
+  ajouter(
+    filtres.deferreAnterieurs,
+    "p.deferre like '%ANTERIEURS%'",
+    "déferré des antérieurs",
+  );
+  ajouter(filtres.protege, "p.deferre like 'PROTEGE%'", "protégé aux pieds");
+
+  ajouter(filtres.favori, "p.cote_direct <= 4", "favori des cotes");
+  ajouter(filtres.outsider, "p.cote_direct >= 15", "outsider");
+
+  ajouter(
+    filtres.driverEnVue,
+    `exists (
+       select 1 from v_stats_drivers d
+       where d.driver = p.driver and d.departs >= 30 and d.taux_victoire_pct >= 15
+     )`,
+    "driver en vue",
+  );
+  ajouter(
+    filtres.entraineurEnVue,
+    `exists (
+       select 1 from v_stats_entraineurs e
+       where e.entraineur = p.entraineur and e.departs >= 30 and e.taux_victoire_pct >= 15
+     )`,
+    "entraîneur en vue",
+  );
 
   return { clauses, libelles };
 }
@@ -809,7 +857,7 @@ export async function chevauxFiltres(
   const base = `from partants p
      join courses c on c.id = p.course_id
      join chevaux ch on ch.id_cheval = p.cheval_id
-     join v_meteo_courses v on v.course_id = c.id
+     left join v_meteo_courses v on v.course_id = c.id
      where p.statut = 'PARTANT'
        and c.arrivee_definitive
        and c.specialite like 'TROT%'${restrictions}${rechercheFiltre}`;
