@@ -218,6 +218,9 @@ create table if not exists utilisateurs (
     derniere_connexion_at timestamptz
 );
 
+alter table utilisateurs add column if not exists mot_de_passe_hache text;
+alter table utilisateurs add column if not exists mot_de_passe_maj_at timestamptz;
+
 create table if not exists abonnements (
     utilisateur_id bigint primary key references utilisateurs (id) on delete cascade,
     formule text not null default 'gratuit',

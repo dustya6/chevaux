@@ -416,6 +416,42 @@ main {
   box-shadow: var(--focus);
 }
 
+.champ-secret {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.champ-secret .input {
+  flex: 1;
+  padding-right: 46px;
+}
+
+.oeil {
+  position: absolute;
+  right: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.oeil:hover {
+  color: var(--text);
+  background: var(--bg);
+}
+
+.oeil:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
 .input-code {
   font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   font-size: 26px;

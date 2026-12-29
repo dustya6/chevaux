@@ -73,10 +73,17 @@ Le fichier `.env` contient un secret et il est déjà exclu de Git.
 
 ## Comptes et abonnement premium
 
-Le site a désormais des comptes (connexion par un code à six chiffres envoyé par email) et un
-abonnement Premium dont le paiement **n'est pas encore branché**. Sans les variables ci-dessous, le
-site fonctionne en « mode maquette » : le code s'affiche à l'écran au lieu d'être envoyé par email,
-et l'abonnement se simule depuis la page Mon compte.
+Le site a désormais des comptes et un abonnement Premium dont le paiement **n'est pas encore
+branché**. La connexion se fait par **adresse email et mot de passe** ; un **code à six chiffres**
+envoyé par email sert à vérifier l'adresse à la création du compte et à réinitialiser un mot de
+passe oublié. Les mots de passe sont stockés sous forme d'empreinte scrypt, jamais en clair.
+
+Sans les variables ci-dessous, le site fonctionne en « mode maquette » : le code s'affiche à
+l'écran au lieu d'être envoyé par email, et l'abonnement se simule depuis la page Mon compte.
+
+Le mot de passe est stocké dans les colonnes `mot_de_passe_hache` et `mot_de_passe_maj_at` de la
+table `utilisateurs` : une mise à jour qui touche `src/hippo/schema.sql` exige donc de reconstruire
+le collecteur, qui applique le schéma à son démarrage.
 
 | Variable | Rôle |
 |---|---|

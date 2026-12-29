@@ -1,22 +1,19 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { modeMaquette, simulationAbonnement, utilisateurCourant } from "@/lib/auth";
-import { demanderCodeAction, verifierCodeAction } from "./actions";
+import { simulationAbonnement, utilisateurCourant } from "@/lib/auth";
+import { ChampMotDePasse } from "@/components/champ-mot-de-passe";
+import { connexionAction } from "./actions";
 
 export const dynamic = "force-dynamic";
-
-const ADRESSE_VALABLE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export default async function ConnexionPage({
   searchParams,
 }: {
   searchParams: Promise<{
     erreur?: string;
-    envoye?: string;
-    recent?: string;
-    maquette?: string;
     compte?: string;
+    motdepasse?: string;
     email?: string;
   }>;
 }) {
@@ -24,40 +21,38 @@ export default async function ConnexionPage({
   const utilisateur = await utilisateurCourant();
   if (utilisateur) redirect("/compte");
 
-  const maquette = await modeMaquette();
   const simulation = await simulationAbonnement();
-  const email = params.email && ADRESSE_VALABLE.test(params.email) ? params.email : null;
-  const saisie =
-    email !== null &&
-    (params.envoye === "1" || params.erreur === "code" || params.erreur === "limite");
-  const codeAffiche =
-    params.maquette && /^\d{6}$/.test(params.maquette) ? params.maquette : null;
 
   return (
     <div className="shell">
       <div className="page-head">
         <div>
           <p className="eyebrow">Connexion</p>
-          <h1>{saisie ? "Saisir son code" : "Recevoir un code"}</h1>
+          <h1>Se connecter</h1>
           <p className="muted small">
-            Pas de mot de passe : on t&apos;envoie un code à six chiffres, valable vingt minutes.
-            Il ouvre ta session pour trente jours sur cet appareil.
+            Ton adresse email et ton mot de passe. Ta session reste ouverte trente jours sur cet
+            appareil.
           </p>
         </div>
       </div>
 
       <div className="auth-cadre">
         <div className="card">
-          {params.erreur === "email" ? (
-            <p className="notice notice--erreur">
-              Cette adresse ne semble pas valide. Vérifie-la et recommence.
-            </p>
-          ) : null}
-
           {params.compte === "supprime" ? (
             <p className="notice">
               Ton compte et toutes les données qui y étaient rattachées ont été supprimés. Tu peux
               en rouvrir un à tout moment avec la même adresse.
+            </p>
+          ) : null}
+
+          {params.motdepasse === "change" ? (
+            <p className="notice">Ton mot de passe est enregistré.</p>
+          ) : null}
+
+          {params.erreur === "identifiants" ? (
+            <p className="notice notice--erreur">
+              Adresse ou mot de passe incorrect. Vérifie la saisie, ou utilise « Mot de passe
+              oublié » pour en choisir un nouveau.
             </p>
           ) : null}
 
@@ -70,88 +65,44 @@ export default async function ConnexionPage({
 
           {params.erreur === "serveur" ? (
             <p className="notice notice--erreur">
-              La demande n&apos;a pas pu être enregistrée. La base n&apos;est peut-être pas encore
+              La connexion n&apos;a pas abouti. La base n&apos;est peut-être pas encore
               initialisée : réessaie dans une minute.
             </p>
           ) : null}
 
-          {params.erreur === "code" ? (
-            <p className="notice notice--erreur">
-              Ce code n&apos;est pas le bon, ou il a expiré. Vérifie les six chiffres du dernier
-              message reçu, ou demandes-en un nouveau.
+          <form action={connexionAction} className="auth-form">
+            <label htmlFor="email">Ton adresse email</label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              required
+              autoComplete="email"
+              defaultValue={params.email ?? ""}
+              placeholder="prenom@exemple.fr"
+              className="input"
+            />
+            <ChampMotDePasse
+              id="motdepasse"
+              name="motdepasse"
+              label="Ton mot de passe"
+              autoComplete="current-password"
+            />
+            <button type="submit" className="button">
+              Se connecter
+            </button>
+          </form>
+
+          <div className="renvoi">
+            <p className="small">
+              <Link href="/inscription">Créer un compte</Link>
             </p>
-          ) : null}
-
-          {maquette && codeAffiche ? (
-            <div className="notice notice--maquette">
-              <p>
-                <strong>Mode maquette.</strong> Aucun service d&apos;email n&apos;est configuré :
-                le code s&apos;affiche ici au lieu d&apos;être envoyé. En production, il part par
-                email et cet encadré disparaît.
-              </p>
-              <p className="mono code-maquette">{codeAffiche}</p>
-            </div>
-          ) : null}
-
-          {saisie ? (
-            <>
-              <form action={verifierCodeAction} className="auth-form">
-                <input type="hidden" name="email" value={email} />
-                <label htmlFor="code">Ton code à six chiffres</label>
-                <input
-                  id="code"
-                  name="code"
-                  type="text"
-                  required
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  pattern="[0-9]{6}"
-                  maxLength={6}
-                  placeholder="123456"
-                  className="input input-code"
-                  autoFocus
-                />
-                <button type="submit" className="button">
-                  Me connecter
-                </button>
-              </form>
-
-              <div className="renvoi">
-                <p className="small muted">
-                  Code envoyé à <strong>{email}</strong>. Il est valable vingt minutes et ne sert
-                  qu&apos;une fois.
-                  {params.recent === "1"
-                    ? " Un code vient déjà d'être demandé : attends une minute avant d'en redemander un."
-                    : null}
-                </p>
-                <form action={demanderCodeAction}>
-                  <input type="hidden" name="email" value={email} />
-                  <button type="submit" className="button ghost">
-                    Renvoyer un code
-                  </button>
-                </form>
-                <p className="small">
-                  <Link href="/connexion">Utiliser une autre adresse</Link>
-                </p>
-              </div>
-            </>
-          ) : (
-            <form action={demanderCodeAction} className="auth-form">
-              <label htmlFor="email">Ton adresse email</label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                required
-                autoComplete="email"
-                placeholder="prenom@exemple.fr"
-                className="input"
-              />
-              <button type="submit" className="button">
-                Recevoir mon code
-              </button>
-            </form>
-          )}
+            <p className="small muted">
+              <Link href="/inscription?motif=oubli">Mot de passe oublié</Link>
+              {" · "}
+              un code arrive par email pour en choisir un nouveau.
+            </p>
+          </div>
 
           <p className="provenance">
             Aucune donnée n&apos;est revendue. Ton adresse sert uniquement à te connecter et à
