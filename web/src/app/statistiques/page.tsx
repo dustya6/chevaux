@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { AvatarCheval } from "@/components/avatar-cheval";
+import { BarresTaux } from "@/components/graphique";
 
 import { formatDeferre } from "@/lib/format";
 import {
@@ -8,8 +9,11 @@ import {
   topChevaux,
   topDrivers,
   topEntraineurs,
+  ventilationGlobaleParDistance,
+  ventilationGlobaleParHippodrome,
   type PerformerRow,
 } from "@/lib/queries";
+import { libelleTranche, tauxMoyen, type TauxLigne } from "@/lib/ventilation";
 
 export const dynamic = "force-dynamic";
 
@@ -75,12 +79,30 @@ export default async function ClassementsPage({
   const minDeparts = Number.parseInt(params.min ?? "10", 10);
   const seuil = Number.isNaN(minDeparts) || minDeparts < 1 ? 10 : minDeparts;
 
-  const [chevaux, drivers, entraineurs, deferrage] = await Promise.all([
+  const [chevaux, drivers, entraineurs, deferrage, parDistance, parHippodrome] = await Promise.all([
     topChevaux(seuil),
     topDrivers(seuil),
     topEntraineurs(seuil),
     deferrageStats(),
+    ventilationGlobaleParDistance(),
+    ventilationGlobaleParHippodrome(20),
   ]);
+
+  const lignesDistance: TauxLigne[] = parDistance.map((ligne) => ({
+    ...ligne,
+    libelle: libelleTranche(Number(ligne.cle)),
+  }));
+  const lignesHippodrome: TauxLigne[] = parHippodrome.map((ligne) => ({
+    ...ligne,
+    libelle: ligne.cle,
+  }));
+  const moyenne = tauxMoyen(lignesDistance);
+  const plusHautTaux = Math.max(
+    0,
+    ...lignesDistance.map((ligne) => ligne.taux ?? 0),
+    ...lignesHippodrome.map((ligne) => ligne.taux ?? 0),
+  );
+  const axeCommun = Math.max(10, Math.ceil(plusHautTaux / 5) * 5);
 
   return (
     <div className="shell">
@@ -142,6 +164,33 @@ export default async function ClassementsPage({
           <div className="card">
             <h2>Entraîneurs</h2>
             <PerformerTable rows={entraineurs} firstColumn="Entraîneur" />
+          </div>
+        </div>
+
+        <div className="grid cols-2">
+          <div className="card">
+            <h2>Victoires selon la distance</h2>
+            <p className="muted small">
+              Taux de victoire de tous les partants, par tranche de 500 mètres, sur les courses dont
+              l&apos;arrivée est officielle.
+            </p>
+            {lignesDistance.length === 0 ? (
+              <p className="muted small">Pas encore assez de courses collectées.</p>
+            ) : (
+              <BarresTaux lignes={lignesDistance} reference={moyenne} maximum={axeCommun} />
+            )}
+          </div>
+          <div className="card">
+            <h2>Victoires selon l&apos;hippodrome</h2>
+            <p className="muted small">
+              Les vingt hippodromes les plus courus. Un partant ne gagne en moyenne qu&apos;une fois
+              sur douze : un taux élevé sur cinq courses ne prouve encore rien.
+            </p>
+            {lignesHippodrome.length === 0 ? (
+              <p className="muted small">Pas encore assez de courses collectées.</p>
+            ) : (
+              <BarresTaux lignes={lignesHippodrome} reference={moyenne} maximum={axeCommun} />
+            )}
           </div>
         </div>
 

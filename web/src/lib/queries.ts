@@ -1,4 +1,5 @@
 import type { Sortie } from "@/lib/comparaison";
+import type { TauxBrut } from "@/lib/ventilation";
 import { query, querySouple } from "./db";
 
 export type CourseRow = {
@@ -81,6 +82,7 @@ export type ChevalCourse = {
   cote_direct: number | null;
   deferre: string | null;
   statut: string | null;
+  arrivee_definitive: boolean;
 };
 
 export type ChevalPerformance = {
@@ -329,7 +331,8 @@ export async function chevalCourses(idCheval: string, limit = 50): Promise<Cheva
             to_char(c.date_course, 'YYYY-MM-DD') as date_course,
             c.hippodrome_code, c.libelle, c.specialite, c.distance_m,
             p.place, p.reduction_km_ms, p.driver,
-            p.cote_direct::float8 as cote_direct, p.deferre, p.statut
+            p.cote_direct::float8 as cote_direct, p.deferre, p.statut,
+            c.arrivee_definitive
      from partants p
      join courses c on c.id = p.course_id
      where p.cheval_id = $1
@@ -463,6 +466,43 @@ export async function deferrageStats(): Promise<DeferrageRow[]> {
             taux_victoire_pct::float8 as taux
      from v_stats_deferrage
      order by departs desc`,
+  );
+}
+
+export async function ventilationGlobaleParDistance(): Promise<TauxBrut[]> {
+  return querySouple<TauxBrut>(
+    `select (floor(c.distance_m / 500.0) * 500)::int::text as cle,
+            count(*)::int as departs,
+            (count(*) filter (where p.place = 1))::int as victoires,
+            (count(*) filter (where p.place is not null and p.place <= 3))::int as podiums,
+            round(100.0 * count(*) filter (where p.place = 1) / nullif(count(*), 0), 2)::float8 as taux
+     from partants p
+     join courses c on c.id = p.course_id
+     where c.arrivee_definitive
+       and p.statut = 'PARTANT'
+       and c.distance_m is not null
+     group by floor(c.distance_m / 500.0)
+     order by floor(c.distance_m / 500.0)`,
+  );
+}
+
+export async function ventilationGlobaleParHippodrome(limit = 20): Promise<TauxBrut[]> {
+  return querySouple<TauxBrut>(
+    `select coalesce(h.libelle_court, c.hippodrome_code) as cle,
+            count(*)::int as departs,
+            (count(*) filter (where p.place = 1))::int as victoires,
+            (count(*) filter (where p.place is not null and p.place <= 3))::int as podiums,
+            round(100.0 * count(*) filter (where p.place = 1) / nullif(count(*), 0), 2)::float8 as taux
+     from partants p
+     join courses c on c.id = p.course_id
+     left join hippodromes h on h.code = c.hippodrome_code
+     where c.arrivee_definitive
+       and p.statut = 'PARTANT'
+       and c.hippodrome_code is not null
+     group by 1
+     order by departs desc
+     limit $1`,
+    [limit],
   );
 }
 
