@@ -697,6 +697,153 @@ export async function catalogueChevaux(
   );
 }
 
+export type FiltresChevaux = {
+  pluie: boolean;
+  terrainHumide: boolean;
+  terrainSec: boolean;
+  chaud: boolean;
+  froid: boolean;
+  vent: boolean;
+  courte: boolean;
+  longue: boolean;
+  attele: boolean;
+  monte: boolean;
+  minimum: number;
+};
+
+export const FILTRES_VIDES: FiltresChevaux = {
+  pluie: false,
+  terrainHumide: false,
+  terrainSec: false,
+  chaud: false,
+  froid: false,
+  vent: false,
+  courte: false,
+  longue: false,
+  attele: false,
+  monte: false,
+  minimum: 3,
+};
+
+export type ChevalFiltre = {
+  id_cheval: string;
+  nom: string;
+  courses: number;
+  victoires: number;
+  podiums: number;
+  taux: number | null;
+};
+
+export type ResultatFiltres = {
+  chevaux: ChevalFiltre[];
+  courses: number;
+  libelles: string[];
+};
+
+function conditionsFiltres(filtres: FiltresChevaux): {
+  clauses: string[];
+  libelles: string[];
+} {
+  const clauses: string[] = [];
+  const libelles: string[] = [];
+
+  if (filtres.pluie) {
+    clauses.push("v.precipitations_jour_mm >= 3");
+    libelles.push("jour de pluie");
+  }
+  if (filtres.terrainHumide) {
+    clauses.push("v.precipitations_7j_mm >= 20");
+    libelles.push("terrain humide");
+  }
+  if (filtres.terrainSec) {
+    clauses.push("v.precipitations_7j_mm < 5");
+    libelles.push("terrain sec");
+  }
+  if (filtres.chaud) {
+    clauses.push("v.temperature_c >= 25");
+    libelles.push("chaleur");
+  }
+  if (filtres.froid) {
+    clauses.push("v.temperature_c <= 5");
+    libelles.push("froid");
+  }
+  if (filtres.vent) {
+    clauses.push("v.meteo_vent_kmh >= 30");
+    libelles.push("vent fort");
+  }
+  if (filtres.courte) {
+    clauses.push("c.distance_m <= 2200");
+    libelles.push("distance courte");
+  }
+  if (filtres.longue) {
+    clauses.push("c.distance_m >= 3000");
+    libelles.push("distance longue");
+  }
+  if (filtres.attele) {
+    clauses.push("c.specialite like 'TROT\\_ATTELE%'");
+    libelles.push("trot attelé");
+  }
+  if (filtres.monte) {
+    clauses.push("c.specialite like 'TROT\\_MONTE%'");
+    libelles.push("trot monté");
+  }
+
+  return { clauses, libelles };
+}
+
+export function nombreFiltres(filtres: FiltresChevaux): number {
+  return conditionsFiltres(filtres).libelles.length;
+}
+
+export async function chevauxFiltres(
+  filtres: FiltresChevaux,
+  recherche: string | null,
+  limite = 80,
+): Promise<ResultatFiltres> {
+  const { clauses, libelles } = conditionsFiltres(filtres);
+  const minimum = Math.max(1, Math.min(50, Math.trunc(filtres.minimum)));
+  const restrictions = clauses.length > 0 ? ` and ${clauses.join(" and ")}` : "";
+  const rechercheFiltre =
+    recherche === null ? "" : " and ch.nom ilike '%' || $2 || '%'";
+
+  const base = `from partants p
+     join courses c on c.id = p.course_id
+     join chevaux ch on ch.id_cheval = p.cheval_id
+     join v_meteo_courses v on v.course_id = c.id
+     where p.statut = 'PARTANT'
+       and c.arrivee_definitive
+       and c.specialite like 'TROT%'${restrictions}${rechercheFiltre}`;
+
+  const parametres: unknown[] = [minimum];
+  if (recherche !== null) parametres.push(recherche);
+  parametres.push(limite);
+
+  const chevaux = await query<ChevalFiltre>(
+    `select ch.id_cheval,
+            ch.nom,
+            count(*)::int as courses,
+            count(*) filter (where p.place = 1)::int as victoires,
+            count(*) filter (where p.place <= 3)::int as podiums,
+            round(100.0 * count(*) filter (where p.place = 1) / count(*), 1)::float8 as taux
+     ${base}
+     group by ch.id_cheval, ch.nom
+     having count(*) >= $1
+     order by taux desc, victoires desc, courses desc, ch.nom
+     limit $${parametres.length}`,
+    parametres,
+  );
+
+  const parametresTotal: unknown[] = [];
+  if (recherche !== null) parametresTotal.push(recherche);
+  const totaux = await query<{ courses: number }>(
+    `select count(distinct c.id)::int as courses
+     ${base}`,
+    parametresTotal,
+  );
+
+  return { chevaux, courses: totaux[0]?.courses ?? 0, libelles };
+}
+
 export type Professionnel = "drivers" | "entraineurs";
 
 export type ProfessionnelRow = {
