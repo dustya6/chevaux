@@ -1,7 +1,11 @@
 import Link from "next/link";
 
+import { VerrouPage } from "@/components/reserve";
+
 import { formatProbability } from "@/lib/format";
 import { listeProfessionnels, type Professionnel } from "@/lib/queries";
+
+import { suisPremium } from "@/lib/premium";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +23,21 @@ export default async function ProfessionnelsPage({
 }: {
   searchParams: Promise<{ role?: string; q?: string }>;
 }) {
+  if (!(await suisPremium())) {
+    return (
+      <VerrouPage
+        eyebrow="Professionnels"
+        titre="Drivers, jockeys et entraîneurs"
+        description="Les statistiques des professionnels, leurs résultats par hippodrome et par discipline, et l'évolution de leurs performances."
+        points={[
+          "Classements des drivers, jockeys et entraîneurs.",
+          "Fiche individuelle : historique, victoires, podiums, taux.",
+          "Résultats par hippodrome et par discipline.",
+        ]}
+      />
+    );
+  }
+
   const params = await searchParams;
   const role = roleDemande(params.role);
   const recherche = params.q && params.q.trim().length > 0 ? params.q.trim() : null;

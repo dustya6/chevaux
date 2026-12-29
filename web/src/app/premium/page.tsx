@@ -6,18 +6,19 @@ import { estPremium, PRIX, VITRINES_PAR_JOUR } from "@/lib/premium";
 export const dynamic = "force-dynamic";
 
 const INCLUS = [
-  "Le dossier complet de toutes les courses du jour, dès la publication du programme.",
-  "Le dossier des courses de demain, pour préparer la veille.",
-  "Mouvements de cotes : ouverture, dernière valeur, minimum et maximum atteints.",
-  "Forme de chaque partant : ses cinq dernières places, disqualifications comprises.",
-  "Rendement à la distance du jour, sur cet hippodrome, avec ce driver.",
+  "Les pronostics de toutes les courses du jour et de demain.",
+  "Le dossier de course : mouvements de cotes depuis l'ouverture, forme de chaque partant, rendement à la distance, sur l'hippodrome et avec le driver.",
+  "Le comparateur de deux à cinq chevaux, avec l'analyse automatique.",
+  "Les statistiques : classements, victoires par distance et par hippodrome, impact du déferrage.",
+  "Les fiches des drivers, jockeys et entraîneurs.",
+  "Les chiffres détaillés de chaque fiche cheval : taux, courbe, ventilations.",
 ];
 
 const LIBRE = [
+  "Le programme des courses du jour et de demain : réunions, horaires, distances, allocations.",
+  "Les partants, les cotes et les arrivées officielles.",
+  "La recherche d'un cheval par son nom.",
   `Le dossier de ${VITRINES_PAR_JOUR} courses offertes chaque jour, choisies parmi les mieux dotées.`,
-  "Le dossier de toutes les courses déjà courues, sans limite.",
-  "Le programme, les partants, les cotes, les arrivées et les statistiques du site.",
-  "La performance mesurée du modèle face au marché : elle reste publique, toujours.",
 ];
 
 export default async function PremiumPage() {
@@ -31,8 +32,8 @@ export default async function PremiumPage() {
           <p className="eyebrow">Premium</p>
           <h1>Le dossier de chaque course, avant le départ</h1>
           <p className="muted small">
-            Ce que le PMU ne donne pas : l&apos;argent qui arrive sur un cheval, sa vraie forme, et
-            son rendement dans les conditions exactes du jour.
+            Le programme reste gratuit. L&apos;analyse, les pronostics, les statistiques et le
+            comparateur sont réservés aux abonnés.
           </p>
         </div>
       </div>

@@ -3,10 +3,11 @@ import { notFound } from "next/navigation";
 
 import { AvatarCheval } from "@/components/avatar-cheval";
 import { DossierCourse, DossierVerrouille } from "@/components/dossier-course";
+import { VerrouPremium } from "@/components/reserve";
 import { utilisateurCourant } from "@/lib/auth";
 import { construireDossier, regrouperParCheval } from "@/lib/dossier";
 import { PHOTOS_HIPPODROMES } from "@/lib/hippodromes-photos";
-import { aujourdhuiParis, deciderDossier, libelleMotif } from "@/lib/premium";
+import { aujourdhuiParis, deciderDossier, estPremium, libelleMotif } from "@/lib/premium";
 import { resumerMusique } from "@/lib/musique";
 import { FerACheval, MeteoIcon } from "@/components/pictos";
 
@@ -91,6 +92,7 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
     course.hippodrome_code ? hippodromeParCode(course.hippodrome_code) : Promise.resolve(null),
   ]);
   const utilisateur = await utilisateurCourant();
+  const premium = estPremium(utilisateur);
   const vitrines = await coursesVitrines(aujourdhuiParis());
   const acces = deciderDossier(
     {
@@ -281,7 +283,17 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
         </div>
       ) : null}
 
-      {pronostics.length > 0 ? (
+      {!premium ? (
+        <VerrouPremium
+          titre="Pronostic"
+          description="Le classement probabiliste des partants, la comparaison avec les cotes du marché et la lecture du modèle pour cette course."
+          points={[
+            "Probabilités de victoire de chaque partant.",
+            "Comparaison avec les probabilités implicites des cotes.",
+            "Rapport du modèle sur les courses déjà courues.",
+          ]}
+        />
+      ) : pronostics.length > 0 ? (
         <div className="card" style={{ marginBottom: 20 }}>
           <h2>Pronostic</h2>
           {!pronostics[0].calibre ? (

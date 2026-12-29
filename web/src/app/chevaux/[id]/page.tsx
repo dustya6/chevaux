@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { AvatarCheval } from "@/components/avatar-cheval";
 import { BarresTaux, CourbePlaces } from "@/components/graphique";
+import { VerrouPremium } from "@/components/reserve";
 import { MeteoIcon, type Temps } from "@/components/pictos";
 import { notFound } from "next/navigation";
 
@@ -22,6 +23,7 @@ import {
   chevalStats,
   listHippodromes,
 } from "@/lib/queries";
+import { suisPremium } from "@/lib/premium";
 import {
   serieDesDernieresCourses,
   ventilerParDistance,
@@ -88,6 +90,7 @@ export default async function ChevalPage({ params }: { params: Promise<{ id: str
     chevalAffiniteMeteo(chevalId, cheval.nom),
     listHippodromes(),
   ]);
+  const premium = await suisPremium();
   const echantillonFaible = affinite.some((ligne) => ligne.courses < 10);
 
   const nomsHippodromes = new Map(hippodromes.map((ligne) => [ligne.code, ligne.libelle_court]));
@@ -126,6 +129,19 @@ export default async function ChevalPage({ params }: { params: Promise<{ id: str
         </div>
       </div>
 
+      {!premium ? (
+        <VerrouPremium
+          titre="Ses statistiques"
+          description="Les chiffres de ce cheval : taux de victoire, courbe de ses dernières courses, rendement par distance et par hippodrome, affinité météo."
+          points={[
+            "Courses, victoires, podiums et taux de victoire.",
+            "Courbe de ses dix dernières courses.",
+            "Rendement par tranche de distance et par hippodrome.",
+            "Affinité météo, tranche par tranche.",
+          ]}
+        />
+      ) : (
+        <>
       {stats.departs === 0 ? (
         <div className="notice" style={{ marginBottom: 20 }}>
           Ce cheval figure dans la base mais aucune de ses courses n&apos;a encore été collectée.
@@ -272,6 +288,9 @@ export default async function ChevalPage({ params }: { params: Promise<{ id: str
           classé comptent dans les courses, pas dans les victoires.
         </p>
       </div>
+
+        </>
+      )}
 
       <div className="card" style={{ marginBottom: 20 }}>
         <h2>Ses courses</h2>

@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { VerrouPage } from "@/components/reserve";
+import { suisPremium } from "@/lib/premium";
+
 import { formatProbability, formatSpecialite } from "@/lib/format";
 import {
   ficheProfessionnel,
@@ -59,6 +62,21 @@ export default async function FicheProfessionnelPage({
 }: {
   params: Promise<{ role: string; nom: string }>;
 }) {
+  if (!(await suisPremium())) {
+    return (
+      <VerrouPage
+        eyebrow="Professionnels"
+        titre="Fiche d'un professionnel"
+        description="L'historique complet d'un driver, d'un jockey ou d'un entraîneur, avec ses résultats par hippodrome et par discipline."
+        points={[
+          "Historique des courses et résultats détaillés.",
+          "Victoires, podiums, taux par hippodrome et par discipline.",
+          "Évolution des performances dans le temps.",
+        ]}
+      />
+    );
+  }
+
   const { role: roleBrut, nom: nomBrut } = await params;
   if (!roleValide(roleBrut)) notFound();
   const role = roleBrut;

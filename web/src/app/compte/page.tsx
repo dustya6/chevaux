@@ -50,14 +50,15 @@ export default async function ComptePage({
           <h2>Ton accès</h2>
           <ul className="liste-simple">
             <li>
+              Programme, partants, cotes, arrivées et recherche : <strong>toujours ouvert</strong>.
+            </li>
+            <li>
               Dossier des <strong>deux courses offertes</strong> chaque jour : ouvert.
             </li>
             <li>
-              Dossier de <strong>toutes les courses passées</strong> : ouvert.
-            </li>
-            <li>
-              Dossier de <strong>toutes les courses du jour et de demain</strong> :{" "}
-              {premium ? "ouvert" : "réservé au Premium"}.
+              Pronostics, dossier de course, comparateur, statistiques et fiches
+              professionnelles :{" "}
+              <strong>{premium ? "ouverts" : "réservés au Premium"}</strong>.
             </li>
           </ul>
           {premium ? null : (

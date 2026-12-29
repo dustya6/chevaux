@@ -1,6 +1,9 @@
 import Link from "next/link";
 
 import { AvatarCheval } from "@/components/avatar-cheval";
+import { VerrouPremium } from "@/components/reserve";
+import { utilisateurCourant } from "@/lib/auth";
+import { estPremium } from "@/lib/premium";
 import { MeteoIcon } from "@/components/pictos";
 
 import {
@@ -128,6 +131,8 @@ export default async function HomePage({
     }
   }
 
+  const premium = estPremium(await utilisateurCourant());
+
   const [podiums, evaluation, fraicheur, hippodromes] = await Promise.all([
     podiumsDuJour(day, 3),
     derniereEvaluationModele(),
@@ -253,7 +258,17 @@ export default async function HomePage({
         </div>
       </div>
 
-      {podiums.length > 0 ? (
+      {!premium ? (
+        <VerrouPremium
+          titre="Qui va gagner"
+          description="Le classement des trois premiers de chaque course, calculé sur les cotes du marché puis confronté au modèle, avec l'évolution des cotes depuis l'ouverture des paris."
+          points={[
+            "Le trio probable de chaque course de la journée.",
+            "L'évolution des cotes depuis l'ouverture des paris.",
+            "La comparaison mesurée entre le marché et le modèle.",
+          ]}
+        />
+      ) : podiums.length > 0 ? (
         <section className="card" style={{ marginBottom: 20 }}>
           <div className="section-head">
             <h2>Qui va gagner</h2>

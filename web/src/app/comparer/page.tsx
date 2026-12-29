@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { AvatarCheval } from "@/components/avatar-cheval";
+import { VerrouPage } from "@/components/reserve";
 
 import {
   analyser,
@@ -21,6 +22,8 @@ import {
   statsProfessionnelsPeriode,
   type ChevalNom,
 } from "@/lib/queries";
+
+import { suisPremium } from "@/lib/premium";
 
 export const dynamic = "force-dynamic";
 
@@ -109,6 +112,22 @@ export default async function ComparerPage({
 }: {
   searchParams: Promise<{ ids?: string | string[]; q?: string; course?: string }>;
 }) {
+  if (!(await suisPremium())) {
+    return (
+      <VerrouPage
+        eyebrow="Comparer"
+        titre="Comparer deux à cinq chevaux"
+        description="Le comparateur croise les profils, les répartitions par distance, par hippodrome et par piste, puis produit une analyse automatique des différences."
+        points={[
+          "Comparaison de 2 à 5 chevaux, chacun avec sa couleur.",
+          "Tableau des courses, victoires, podiums, taux et distance préférée.",
+          "Graphiques de répartition et analyse rédigée des points forts et des limites.",
+          "Comparaison directe de tous les partants d'une course.",
+        ]}
+      />
+    );
+  }
+
   const params = await searchParams;
   const ids = analyserIds(params.ids);
   const recherche = params.q && params.q.trim().length > 0 ? params.q.trim() : null;

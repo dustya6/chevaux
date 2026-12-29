@@ -1,4 +1,4 @@
-import type { Utilisateur } from "./auth";
+import { utilisateurCourant, type Utilisateur } from "./auth";
 
 export const PRIX = { mensuel: 7.9, annuel: 59 } as const;
 export const VITRINES_PAR_JOUR = 2;
@@ -16,7 +16,7 @@ export function estPremium(utilisateur: Utilisateur | null): boolean {
   return fin.getTime() > Date.now();
 }
 
-export type MotifOuverture = "premium" | "course passee" | "vitrine";
+export type MotifOuverture = "premium" | "vitrine";
 
 export type Decision = {
   ouvert: boolean;
@@ -29,9 +29,6 @@ export function deciderDossier(
   vitrines: number[],
 ): Decision {
   if (estPremium(utilisateur)) return { ouvert: true, motif: "premium" };
-  if (course.arrivee_definitive || course.date_course < aujourdhuiParis()) {
-    return { ouvert: true, motif: "course passee" };
-  }
   if (vitrines.includes(course.id)) return { ouvert: true, motif: "vitrine" };
   return { ouvert: false, motif: null };
 }
@@ -39,6 +36,9 @@ export function deciderDossier(
 export function libelleMotif(motif: MotifOuverture | null): string {
   if (motif === "premium") return "inclus dans ton abonnement";
   if (motif === "vitrine") return "course offerte aujourd'hui";
-  if (motif === "course passee") return "course déjà courue, dossier consultable";
   return "";
+}
+
+export async function suisPremium(): Promise<boolean> {
+  return estPremium(await utilisateurCourant());
 }

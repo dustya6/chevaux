@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { AvatarCheval } from "@/components/avatar-cheval";
 import { BarresTaux } from "@/components/graphique";
+import { VerrouPage } from "@/components/reserve";
 
 import { formatDeferre } from "@/lib/format";
 import {
@@ -13,6 +14,7 @@ import {
   ventilationGlobaleParHippodrome,
   type PerformerRow,
 } from "@/lib/queries";
+import { suisPremium } from "@/lib/premium";
 import { libelleTranche, tauxMoyen, type TauxLigne } from "@/lib/ventilation";
 
 export const dynamic = "force-dynamic";
@@ -75,6 +77,22 @@ export default async function ClassementsPage({
 }: {
   searchParams: Promise<{ min?: string }>;
 }) {
+  if (!(await suisPremium())) {
+    return (
+      <VerrouPage
+        eyebrow="Statistiques"
+        titre="Les classements et les tendances"
+        description="Taux de victoire des chevaux, des drivers et des entraîneurs, ventilations par distance et par hippodrome, impact du déferrage."
+        points={[
+          "Classements des chevaux, drivers et entraîneurs sur les courses déjà courues.",
+          "Victoires par tranche de distance et par hippodrome.",
+          "Impact du déferrage, mesuré sur l'ensemble des courses de trot.",
+          "Filtre par nombre minimum de courses pour éviter les faux exploits.",
+        ]}
+      />
+    );
+  }
+
   const params = await searchParams;
   const minDeparts = Number.parseInt(params.min ?? "10", 10);
   const seuil = Number.isNaN(minDeparts) || minDeparts < 1 ? 10 : minDeparts;
