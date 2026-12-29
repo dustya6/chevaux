@@ -3,11 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { deconnecter, modeMaquette, utilisateurCourant } from "@/lib/auth";
+import { deconnecter, simulationAbonnement, utilisateurCourant } from "@/lib/auth";
 import { query } from "@/lib/db";
 
 async function exigerCompteDeMaquette() {
-  if (!(await modeMaquette())) {
+  if (!(await simulationAbonnement())) {
     throw new Error("Le paiement n'est pas encore actif sur cette installation.");
   }
   const utilisateur = await utilisateurCourant();

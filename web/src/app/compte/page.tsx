@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { modeMaquette, utilisateurCourant } from "@/lib/auth";
+import { simulationAbonnement, utilisateurCourant } from "@/lib/auth";
 import { formatMoment } from "@/lib/format";
 import { estPremium, PRIX } from "@/lib/premium";
 import {
@@ -22,7 +22,7 @@ export default async function ComptePage({
   const utilisateur = await utilisateurCourant();
   if (utilisateur === null) redirect("/connexion");
 
-  const maquette = await modeMaquette();
+  const maquette = await simulationAbonnement();
   const premium = estPremium(utilisateur);
 
   return (
@@ -80,9 +80,8 @@ export default async function ComptePage({
           {maquette ? (
             <>
               <p className="notice notice--maquette">
-                <strong>Mode maquette.</strong> Le paiement n&apos;est pas branché : ces deux
-                boutons simulent l&apos;abonnement pour vérifier ce que voit un abonné. Ils
-                disparaîtront le jour où Stripe sera actif.
+                <strong>Paiement non branché.</strong> Ce bouton simule l&apos;abonnement pour
+                vérifier ce que voit un abonné. Il disparaîtra le jour où Stripe sera actif.
               </p>
               <div className="actions-ligne">
                 {premium ? (

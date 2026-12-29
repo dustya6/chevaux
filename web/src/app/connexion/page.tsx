@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { modeMaquette, utilisateurCourant } from "@/lib/auth";
+import { modeMaquette, simulationAbonnement, utilisateurCourant } from "@/lib/auth";
 import { demanderLienAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +22,7 @@ export default async function ConnexionPage({
   if (utilisateur) redirect("/compte");
 
   const maquette = await modeMaquette();
+  const simulation = await simulationAbonnement();
   const jetonAffiche =
     params.maquette && /^[a-f0-9]{64}$/.test(params.maquette) ? params.maquette : null;
 
@@ -140,7 +141,7 @@ export default async function ConnexionPage({
               Voir la formule Premium
             </Link>
           </p>
-          {maquette ? (
+          {simulation ? (
             <p className="small muted">
               Aucun paiement n&apos;est encore actif : l&apos;abonnement se simule depuis la page
               Mon compte.
