@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
+import re
+import secrets
 import sys
 from datetime import date, timedelta
 from typing import Any, Sequence
@@ -94,6 +97,28 @@ def build_parser() -> argparse.ArgumentParser:
         "pronostics", parents=[common], help="calcule les pronostics des courses collectees"
     )
     pronostics.add_argument("--since", type=parse_date, default=None)
+
+    cadeaux = subparsers.add_parser(
+        "code-cadeau",
+        parents=[common],
+        help="genere des codes cadeaux donnant un acces Premium temporaire",
+    )
+    cadeaux.add_argument(
+        "--jours", type=positive_int, required=True, help="duree du code en jours"
+    )
+    cadeaux.add_argument(
+        "--nombre", type=positive_int, default=1, help="nombre de codes a generer"
+    )
+    cadeaux.add_argument(
+        "--libelle", default=None, help="note interne, par exemple le destinataire"
+    )
+    cadeaux.add_argument(
+        "--expire-dans-jours",
+        type=positive_int,
+        default=None,
+        dest="expire_dans_jours",
+        help="date limite pour utiliser le code",
+    )
 
     melange = subparsers.add_parser(
         "melange",
@@ -408,6 +433,59 @@ def _run_pronostics(args: argparse.Namespace, settings: Settings) -> int:
     return 0
 
 
+CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+
+def normaliser_code_cadeau(code: str) -> str:
+    return re.sub(r"[^A-Z0-9]", "", code.upper())
+
+
+def hacher_code_cadeau(code: str) -> str:
+    empreinte = hashlib.sha256(normaliser_code_cadeau(code).encode("utf-8")).hexdigest()
+    return empreinte
+
+
+def generer_code_cadeau() -> str:
+    brut = "".join(secrets.choice(CODE_ALPHABET) for _ in range(12))
+    return "-".join(brut[index : index + 4] for index in range(0, 12, 4))
+
+
+def _run_codes_cadeaux(args: argparse.Namespace, settings: Settings) -> int:
+    with db.connect(settings.dsn) as conn:
+        db.init_db(conn)
+        codes: list[str] = []
+        for _ in range(args.nombre):
+            code = generer_code_cadeau()
+            conn.execute(
+                """
+                insert into codes_cadeaux (code_hache, duree_jours, libelle, expire_le)
+                values (%s, %s, %s,
+                        case when %s::int is null then null
+                             else now() + make_interval(days => %s::int) end)
+                """,
+                (
+                    hacher_code_cadeau(code),
+                    args.jours,
+                    args.libelle,
+                    args.expire_dans_jours,
+                    args.expire_dans_jours,
+                ),
+            )
+            codes.append(code)
+        conn.commit()
+
+    print(f"{len(codes)} code(s) cadeau de {args.jours} jour(s) :")
+    for code in codes:
+        print(f"  {code}")
+    if args.expire_dans_jours is not None:
+        print(f"a utiliser dans les {args.expire_dans_jours} jours")
+    print(
+        "Note-les maintenant : la base ne conserve qu'une empreinte, "
+        "le code ne pourra plus etre réaffiché."
+    )
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -433,6 +511,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _run_pronostics(args, settings)
     if args.command == "melange":
         return _run_melange(args, settings)
+    if args.command == "code-cadeau":
+        return _run_codes_cadeaux(args, settings)
     parser.error(f"commande inconnue: {args.command}")
     return 2
 

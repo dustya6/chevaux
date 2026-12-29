@@ -1578,6 +1578,22 @@ td.num {
   letter-spacing: -0.02em;
 }
 
+.durees-cadeau {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 16px;
+}
+
+.duree-cadeau {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
 .carte-premium {
   border-color: #cfe6df;
   box-shadow: 0 0 0 1px var(--accent-soft), var(--shadow-sm);

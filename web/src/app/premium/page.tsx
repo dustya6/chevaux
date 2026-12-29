@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { utilisateurCourant } from "@/lib/auth";
-import { estPremium, PRIX, VITRINES_PAR_JOUR } from "@/lib/premium";
+import { estPremium, VITRINES_PAR_JOUR } from "@/lib/premium";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +21,12 @@ const LIBRE = [
   `Le dossier de ${VITRINES_PAR_JOUR} courses offertes chaque jour, choisies parmi les mieux dotées.`,
 ];
 
+const DUREES = [
+  { titre: "5 jours", detail: "pour essayer pendant une semaine de courses" },
+  { titre: "1 mois", detail: "la durée la plus courante" },
+  { titre: "1 an", detail: "pour suivre une saison entière" },
+];
+
 export default async function PremiumPage() {
   const utilisateur = await utilisateurCourant();
   const premium = estPremium(utilisateur);
@@ -33,7 +39,7 @@ export default async function PremiumPage() {
           <h1>Le dossier de chaque course, avant le départ</h1>
           <p className="muted small">
             Le programme reste gratuit. L&apos;analyse, les pronostics, les statistiques et le
-            comparateur sont réservés aux abonnés.
+            comparateur s&apos;ouvrent avec un code cadeau.
           </p>
         </div>
       </div>
@@ -52,32 +58,46 @@ export default async function PremiumPage() {
         <div className="card carte-premium">
           <h2>Premium</h2>
           <p className="tarif">
-            {PRIX.mensuel.toFixed(2).replace(".", ",")} € <span className="small muted">/ mois</span>
+            Par code cadeau <span className="small muted">· aucune CB</span>
           </p>
           <p className="muted small">
-            ou {PRIX.annuel.toFixed(0)} € par an, deux mois offerts. Sans engagement, résiliable en
-            un clic.
+            Il n&apos;y a pas de boutique en ligne : l&apos;accès Premium s&apos;ouvre uniquement
+            avec un code cadeau, remis par nous ou par un partenaire.
           </p>
           <ul className="liste-simple">
             {INCLUS.map((ligne) => (
               <li key={ligne}>{ligne}</li>
             ))}
           </ul>
+
+          <div className="durees-cadeau">
+            {DUREES.map((duree) => (
+              <div key={duree.titre} className="duree-cadeau">
+                <strong>{duree.titre}</strong>
+                <span className="small muted">{duree.detail}</span>
+              </div>
+            ))}
+          </div>
+
           {premium ? (
             <p>
               <Link href="/compte" className="button ghost">
-                Ton abonnement est actif
+                Ton accès est actif
               </Link>
             </p>
           ) : (
-            <p>
-              <Link href="/connexion" className="button">
-                Créer mon compte
+            <div className="actions-ligne">
+              <Link href="/compte" className="button">
+                J&apos;ai un code
               </Link>
-            </p>
+              <Link href="/inscription" className="button ghost">
+                Créer un compte
+              </Link>
+            </div>
           )}
           <p className="small muted">
-            Le paiement n&apos;est pas encore ouvert : les abonnements sont simulés pour l&apos;instant.
+            Un compte est nécessaire pour activer un code : c&apos;est lui qui garde la durée de ton
+            accès. Plusieurs codes s&apos;additionnent, et rien ne se renouvelle automatiquement.
           </p>
         </div>
       </div>
@@ -87,7 +107,7 @@ export default async function PremiumPage() {
         <p className="muted small">
           Aucun gain, aucune certitude. Les probabilités affichées sont comparées au marché à chaque
           calcul, et le marché reste le meilleur estimateur mesuré sur les courses déjà courues.
-          L&apos;abonnement donne accès à des données et à des outils, pas à des résultats.
+          L&apos;accès donne des données et des outils, pas des résultats.
         </p>
         <p className="muted small">
           Ce site ne prend ni ne place aucun pari. La consultation de pronostics reste un loisir :

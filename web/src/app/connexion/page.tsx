@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { simulationAbonnement, utilisateurCourant } from "@/lib/auth";
+import { utilisateurCourant } from "@/lib/auth";
 import { ChampMotDePasse } from "@/components/champ-mot-de-passe";
 import { connexionAction } from "./actions";
 
@@ -21,7 +21,6 @@ export default async function ConnexionPage({
   const utilisateur = await utilisateurCourant();
   if (utilisateur) redirect("/compte");
 
-  const simulation = await simulationAbonnement();
 
   return (
     <div className="shell">
@@ -122,12 +121,6 @@ export default async function ConnexionPage({
               Voir la formule Premium
             </Link>
           </p>
-          {simulation ? (
-            <p className="small muted">
-              Aucun paiement n&apos;est encore actif : l&apos;abonnement se simule depuis la page
-              Mon compte.
-            </p>
-          ) : null}
         </div>
       </div>
     </div>

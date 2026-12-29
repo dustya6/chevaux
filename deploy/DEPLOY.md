@@ -73,10 +73,11 @@ Le fichier `.env` contient un secret et il est déjà exclu de Git.
 
 ## Comptes et abonnement premium
 
-Le site a désormais des comptes et un abonnement Premium dont le paiement **n'est pas encore
-branché**. La connexion se fait par **adresse email et mot de passe** ; un **code à six chiffres**
-envoyé par email sert à vérifier l'adresse à la création du compte et à réinitialiser un mot de
-passe oublié. Les mots de passe sont stockés sous forme d'empreinte scrypt, jamais en clair.
+Le site a désormais des comptes et un accès Premium qui **ne s'achète pas en ligne** : il
+s'ouvre uniquement avec un **code cadeau** d'une durée fixée (5 jours, 1 mois, 1 an…). La connexion
+se fait par **adresse email et mot de passe** ; un **code à six chiffres** envoyé par email sert à
+vérifier l'adresse à la création du compte et à réinitialiser un mot de passe oublié. Les mots de
+passe sont stockés sous forme d'empreinte scrypt, jamais en clair.
 
 Sans les variables ci-dessous, le site fonctionne en « mode maquette » : le code s'affiche à
 l'écran au lieu d'être envoyé par email, et l'abonnement se simule depuis la page Mon compte.
@@ -91,7 +92,6 @@ le collecteur, qui applique le schéma à son démarrage.
 | `BREVO_API_KEY` | clé d'envoi d'emails (Brevo) ; prioritaire si présente |
 | `RESEND_API_KEY` | clé d'envoi d'emails (Resend), utilisée si Brevo n'est pas configuré |
 | `MAIL_EXPEDITEUR` | adresse expéditrice, par exemple `Chevaux <connexion@monsite.fr>` |
-| `PREMIUM_SIMULATION` | `1` pour garder la simulation d'abonnement même quand l'email est configuré |
 
 Brevo est utilisé en priorité dès que `BREVO_API_KEY` est renseignée ; Resend prend le relais
 sinon. Dans les deux cas, le domaine de l'adresse expéditrice doit être authentifié chez le
@@ -102,8 +102,25 @@ Ajoute-les dans `deploy/.env` puis `docker compose up -d web`. Le cookie de sess
 `Secure` que lorsque la requête arrive en HTTPS : le site doit rester derrière Caddy, jamais exposé
 en HTTP direct.
 
-Le jour où Stripe sera branché, ces réglages restent valables ; les abonnements simulés
-(`origine = 'maquette'`) devront être remis à zéro.
+### Codes cadeaux Premium
+
+Les codes se génèrent depuis le conteneur du collecteur, qui porte déjà le schéma et la connexion à
+la base. Chaque code est affiché **une seule fois** : la base ne garde qu'une empreinte SHA-256.
+
+```bash
+# un code de 30 jours, noté "amis"
+docker compose exec collector python -m hippo.cli code-cadeau --jours 30 --nombre 1 --libelle amis
+
+# cinq codes de 5 jours, à utiliser dans les 60 jours
+docker compose exec collector python -m hippo.cli code-cadeau --jours 5 --nombre 5 --expire-dans-jours 60
+```
+
+Durées usuelles : `--jours 5`, `--jours 30` (1 mois), `--jours 365` (1 an). Le destinataire saisit
+le code depuis la page **Mon compte** : un compte est obligatoire, le code ne sert qu'une fois, et
+plusieurs codes s'additionnent sur la même date de fin.
+
+Le jour où Stripe sera branché, ces réglages restent valables ; les accès donnés par code cadeau
+(`origine = 'code_cadeau'`) restent distincts des abonnements payés.
 
 ## Étape 4 — vérifier que le port local est libre
 

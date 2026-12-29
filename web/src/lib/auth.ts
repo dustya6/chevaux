@@ -367,8 +367,3 @@ export async function modeMaquette(): Promise<boolean> {
   const fournisseur = process.env.BREVO_API_KEY || process.env.RESEND_API_KEY;
   return !expediteur || !fournisseur;
 }
-
-export async function simulationAbonnement(): Promise<boolean> {
-  if (process.env.PREMIUM_SIMULATION === "1") return true;
-  return modeMaquette();
-}

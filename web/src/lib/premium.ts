@@ -1,6 +1,5 @@
 import { utilisateurCourant, type Utilisateur } from "./auth";
 
-export const PRIX = { mensuel: 7.9, annuel: 59 } as const;
 export const VITRINES_PAR_JOUR = 2;
 
 export function aujourdhuiParis(): string {

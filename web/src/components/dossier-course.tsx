@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { LigneDossier, Bilan } from "@/lib/dossier";
 import type { CoteMouvement } from "@/lib/queries";
 import { formatOdds } from "@/lib/format";
-import { PRIX, VITRINES_PAR_JOUR } from "@/lib/premium";
+import { VITRINES_PAR_JOUR } from "@/lib/premium";
 
 const nombre = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
 
@@ -208,7 +208,7 @@ export function DossierVerrouille({ courseId }: { courseId: number }) {
       </div>
       <div className="actions-ligne">
         <Link href="/premium" className="button">
-          Voir la formule · {PRIX.mensuel.toFixed(2).replace(".", ",")} € / mois
+          Voir le Premium par code cadeau
         </Link>
         <Link href="/connexion" className="button ghost">
           J&apos;ai déjà un compte

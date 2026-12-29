@@ -1,6 +1,5 @@
 import Link from "next/link";
 
-import { PRIX } from "@/lib/premium";
 
 export function VerrouPremium({
   titre,
@@ -25,7 +24,7 @@ export function VerrouPremium({
       </ul>
       <div className="actions-ligne">
         <Link href="/premium" className="button">
-          Voir la formule · {PRIX.mensuel.toFixed(2).replace(".", ",")} € / mois
+          Voir le Premium par code cadeau
         </Link>
         <Link href="/connexion" className="button ghost">
           J&apos;ai déjà un compte
@@ -70,7 +69,7 @@ export function VerrouPage({
         </ul>
         <div className="actions-ligne">
           <Link href="/premium" className="button">
-            Voir la formule · {PRIX.mensuel.toFixed(2).replace(".", ",")} € / mois
+            Voir le Premium par code cadeau
           </Link>
           <Link href="/connexion" className="button ghost">
             J&apos;ai déjà un compte

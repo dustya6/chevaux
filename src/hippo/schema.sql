@@ -248,6 +248,21 @@ create table if not exists jetons_connexion (
 create index if not exists idx_sessions_utilisateur on sessions (utilisateur_id);
 create index if not exists idx_jetons_connexion_email on jetons_connexion (email, cree_le desc);
 
+-- Codes cadeaux donnant un acces Premium temporaire. Le code n'est jamais stocke en clair,
+-- seulement son empreinte : il est affiche une seule fois, a la creation.
+create table if not exists codes_cadeaux (
+    id bigint generated always as identity primary key,
+    code_hache text not null unique,
+    duree_jours integer not null check (duree_jours > 0),
+    libelle text,
+    cree_le timestamptz not null default now(),
+    expire_le timestamptz,
+    utilise_le timestamptz,
+    utilisateur_id bigint references utilisateurs (id) on delete set null
+);
+
+create index if not exists idx_codes_cadeaux_utilisateur on codes_cadeaux (utilisateur_id);
+
 -- Limitation de debit des tentatives (adresse IP hachee, jamais en clair).
 create table if not exists tentatives (
     id bigint generated always as identity primary key,

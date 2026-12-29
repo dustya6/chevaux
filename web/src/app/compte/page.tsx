@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { simulationAbonnement, utilisateurCourant } from "@/lib/auth";
+import { utilisateurCourant } from "@/lib/auth";
+import { libelleDuree } from "@/lib/cadeaux";
 import { formatMoment } from "@/lib/format";
-import { estPremium, PRIX } from "@/lib/premium";
+import { estPremium } from "@/lib/premium";
 import {
-  activerPremiumAction,
+  codeCadeauAction,
   deconnexionAction,
-  revenirGratuitAction,
   supprimerCompteAction,
 } from "./actions";
 
@@ -16,14 +16,19 @@ export const dynamic = "force-dynamic";
 export default async function ComptePage({
   searchParams,
 }: {
-  searchParams: Promise<{ bienvenue?: string; erreur?: string; motdepasse?: string }>;
+  searchParams: Promise<{
+    bienvenue?: string;
+    erreur?: string;
+    motdepasse?: string;
+    cadeau?: string;
+  }>;
 }) {
   const params = await searchParams;
   const utilisateur = await utilisateurCourant();
   if (utilisateur === null) redirect("/connexion");
 
-  const maquette = await simulationAbonnement();
   const premium = estPremium(utilisateur);
+  const joursCadeau = params.cadeau ? Number.parseInt(params.cadeau, 10) : null;
 
   return (
     <div className="shell">
@@ -57,6 +62,17 @@ export default async function ComptePage({
         </div>
       ) : null}
 
+      {joursCadeau !== null && Number.isFinite(joursCadeau) && joursCadeau > 0 ? (
+        <div className="notice" style={{ marginBottom: 18 }}>
+          <strong>Code cadeau activé.</strong> Ton accès Premium est prolongé de{" "}
+          {libelleDuree(joursCadeau)}
+          {premium && utilisateur.fin_at
+            ? `, jusqu'au ${formatMoment(utilisateur.fin_at)}`
+            : ""}
+          . Toutes les pages réservées sont ouvertes.
+        </div>
+      ) : null}
+
       <div className="grid cols-2">
         <div className="card">
           <h2>Ton accès</h2>
@@ -74,48 +90,71 @@ export default async function ComptePage({
             </li>
           </ul>
           {premium ? null : (
-            <p>
-              <Link href="/premium" className="button">
-                Passer au Premium · {PRIX.mensuel.toFixed(2).replace(".", ",")} € / mois
-              </Link>
+            <p className="small muted">
+              L&apos;accès Premium ne s&apos;achète pas en ligne : il s&apos;ouvre avec un code
+              cadeau.
             </p>
           )}
         </div>
 
         <div className="card">
-          <h2>Abonnement</h2>
-          {maquette ? (
-            <>
-              <p className="notice notice--maquette">
-                <strong>Paiement non branché.</strong> Ce bouton simule l&apos;abonnement pour
-                vérifier ce que voit un abonné. Il disparaîtra le jour où Stripe sera actif.
-              </p>
-              <div className="actions-ligne">
-                {premium ? (
-                  <form action={revenirGratuitAction}>
-                    <button type="submit" className="button ghost">
-                      Repasser en gratuit
-                    </button>
-                  </form>
-                ) : (
-                  <form action={activerPremiumAction}>
-                    <button type="submit" className="button">
-                      Simuler l&apos;abonnement Premium
-                    </button>
-                  </form>
-                )}
-              </div>
-              <p className="small muted">
-                Formule commerciale prévue : {PRIX.mensuel.toFixed(2).replace(".", ",")} € par mois,
-                ou {PRIX.annuel.toFixed(0)} € par an.
-              </p>
-            </>
-          ) : (
-            <p className="muted small">
-              Ton abonnement se gère depuis cette page une fois le paiement activé. Aucun
-              prélèvement n&apos;est en cours aujourd&apos;hui.
+          <h2>Code cadeau</h2>
+          <p className="muted small">
+            Saisis le code qu&apos;on t&apos;a remis pour ouvrir le Premium pendant 5 jours, 1 mois,
+            1 an ou plus. Un code ne sert qu&apos;une fois ; plusieurs codes s&apos;additionnent.
+          </p>
+
+          {params.erreur === "cadeau-inconnu" ? (
+            <p className="notice notice--erreur">
+              Ce code n&apos;existe pas. Vérifie les caractères, sans espace superflu.
             </p>
-          )}
+          ) : null}
+
+          {params.erreur === "cadeau-utilise" ? (
+            <p className="notice notice--erreur">
+              Ce code a déjà été utilisé. Chaque code ne sert qu&apos;une seule fois.
+            </p>
+          ) : null}
+
+          {params.erreur === "cadeau-expire" ? (
+            <p className="notice notice--erreur">
+              Ce code a dépassé sa date limite d&apos;utilisation.
+            </p>
+          ) : null}
+
+          {params.erreur === "cadeau-limite" ? (
+            <p className="notice notice--erreur">
+              Trop de tentatives depuis cet appareil. Patiente un quart d&apos;heure.
+            </p>
+          ) : null}
+
+          {params.erreur === "cadeau-serveur" ? (
+            <p className="notice notice--erreur">
+              L&apos;activation n&apos;a pas abouti. Réessaie dans une minute.
+            </p>
+          ) : null}
+
+          <form action={codeCadeauAction} className="auth-form">
+            <label htmlFor="code">Ton code</label>
+            <input
+              id="code"
+              name="code"
+              type="text"
+              required
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="XXXX-XXXX-XXXX"
+              className="input input-code"
+            />
+            <button type="submit" className="button">
+              Activer mon code
+            </button>
+          </form>
+
+          <p className="small muted">
+            Aucun paiement, aucune carte bancaire : l&apos;accès s&apos;arrête tout seul à la date
+            indiquée, sans reconduction.
+          </p>
         </div>
       </div>
 
