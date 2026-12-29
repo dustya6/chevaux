@@ -31,6 +31,7 @@ import {
   derniereEvaluationModele,
   partantsForCourse,
   ferrageDesPartants,
+  hippodromeParCode,
   pronosticsForCourse,
 } from "@/lib/queries";
 
@@ -74,12 +75,13 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
   const course = await courseById(courseId);
   if (!course) notFound();
 
-  const [partants, meteo, pronostics, evaluation, ferrages] = await Promise.all([
+  const [partants, meteo, pronostics, evaluation, ferrages, nomHippodrome] = await Promise.all([
     partantsForCourse(courseId),
     courseMeteo(courseId),
     pronosticsForCourse(courseId),
     derniereEvaluationModele(),
     ferrageDesPartants(courseId),
+    course.hippodrome_code ? hippodromeParCode(course.hippodrome_code) : Promise.resolve(null),
   ]);
   const podium = [...pronostics]
     .sort(
@@ -124,7 +126,7 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
         <div>
           <p className="breadcrumb">
             <Link href={`/?date=${course.date_course}`}>{formatDate(course.date_course)}</Link>
-            {" · "}R{course.num_reunion} {course.hippodrome_code}
+            {" · "}R{course.num_reunion} {nomHippodrome ?? course.hippodrome_code ?? ""}
           </p>
           <h1>
             C{course.num_course} · {course.libelle}

@@ -1131,6 +1131,35 @@ td.num {
   }
 }
 
+@media (max-width: 700px) {
+  .shell {
+    padding: 0 14px;
+  }
+
+  .card {
+    padding: 14px;
+  }
+
+  .table-wrap {
+    margin: 0 -14px;
+    padding: 0 14px;
+  }
+
+  table {
+    font-size: 13px;
+  }
+
+  thead th,
+  tbody td {
+    padding-left: 7px;
+    padding-right: 7px;
+  }
+
+  .stats {
+    grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;

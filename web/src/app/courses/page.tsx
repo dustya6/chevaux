@@ -1,7 +1,5 @@
 import Link from "next/link";
 
-import { AvatarCheval } from "@/components/avatar-cheval";
-
 import { formatDistance, formatSpecialite, formatStatutCourse, formatTime } from "@/lib/format";
 import {
   coursesFiltrees,
@@ -63,6 +61,7 @@ export default async function CoursesPage({
     }
   }
 
+  const libelles = new Map(hippodromes.map((ligne) => [ligne.code, ligne.libelle_court]));
   const affichees = courses;
   const totalPartants = affichees.reduce(
     (somme, course) => somme + (course.nb_declares_partants ?? 0),
@@ -157,11 +156,8 @@ export default async function CoursesPage({
                       }).format(new Date(`${course.date_course}T12:00:00Z`))}
                     </td>
                     <td className="num">{formatTime(course.heure_depart)}</td>
-                    <td>
-                      <span className="nom-avec-avatar">
-                        <AvatarCheval nom={course.hippodrome_code ?? course.libelle} taille={22} />
-                        {course.hippodrome_code ?? "—"}
-                      </span>
+                    <td className="nowrap">
+                      {libelles.get(course.hippodrome_code ?? "") ?? course.hippodrome_code ?? "—"}
                     </td>
                     <td>
                       <Link href={`/courses/${course.id}`} className="etiree">

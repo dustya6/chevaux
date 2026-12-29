@@ -565,6 +565,14 @@ export async function listHippodromes(): Promise<HippodromeRow[]> {
   );
 }
 
+export async function hippodromeParCode(code: string): Promise<string | null> {
+  const lignes = await querySouple<{ libelle: string }>(
+    `select coalesce(libelle_court, code) as libelle from hippodromes where code = $1`,
+    [code],
+  );
+  return lignes[0]?.libelle ?? null;
+}
+
 export type Famille = "trot" | "galop";
 
 export async function coursesFiltrees(options: {
