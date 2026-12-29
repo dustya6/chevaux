@@ -157,32 +157,69 @@ async function baseUrl(): Promise<string> {
   return `${protocole}://${hote}`;
 }
 
+function parseExpediteur(brut: string): { nom: string; email: string } {
+  const correspondance = brut.match(/^\s*(.*?)\s*<([^>]+)>\s*$/);
+  if (correspondance) {
+    const nom = correspondance[1].replace(/^"|"$/g, "").trim();
+    return { nom: nom.length > 0 ? nom : "Chevaux", email: correspondance[2].trim() };
+  }
+  return { nom: "Chevaux", email: brut.trim() };
+}
+
 export async function envoyerLienMagique(
   email: string,
   lien: string,
 ): Promise<"envoye" | "journal"> {
-  const cle = process.env.RESEND_API_KEY;
   const expediteur = process.env.MAIL_EXPEDITEUR;
-  if (!cle || !expediteur) {
+  const cleBrevo = process.env.BREVO_API_KEY;
+  const cleResend = process.env.RESEND_API_KEY;
+
+  if (!expediteur || (!cleBrevo && !cleResend)) {
     console.log(`[connexion] lien magique pour ${email} : ${lien}`);
     return "journal";
   }
+
+  const sujet = "Ton lien de connexion";
+  const texte = `Clique sur ce lien pour te connecter (valable ${DUREE_JETON_MINUTES} minutes) :\n${lien}`;
+  const { nom, email: adresseExpediteur } = parseExpediteur(expediteur);
+
   try {
-    const reponse = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${cle}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: expediteur,
-        to: email,
-        subject: "Ton lien de connexion",
-        text: `Clique sur ce lien pour te connecter (valable ${DUREE_JETON_MINUTES} minutes) :\n${lien}`,
-      }),
-    });
+    let reponse: Response;
+    if (cleBrevo) {
+      reponse = await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: {
+          "api-key": cleBrevo,
+          "Content-Type": "application/json",
+          accept: "application/json",
+        },
+        body: JSON.stringify({
+          sender: { name: nom, email: adresseExpediteur },
+          to: [{ email }],
+          subject: sujet,
+          textContent: texte,
+        }),
+      });
+    } else {
+      reponse = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${cleResend}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          from: expediteur,
+          to: email,
+          subject: sujet,
+          text: texte,
+        }),
+      });
+    }
+
     if (!reponse.ok) {
-      console.log(`[connexion] envoi refuse (${reponse.status}) pour ${email} : ${lien}`);
+      console.log(
+        `[connexion] envoi refuse (${reponse.status}) pour ${email} : ${await reponse.text()}`,
+      );
       return "journal";
     }
     return "envoye";
@@ -194,5 +231,7 @@ export async function envoyerLienMagique(
 
 export async function modeMaquette(): Promise<boolean> {
   if (process.env.PREMIUM_SIMULATION === "1") return true;
-  return !process.env.RESEND_API_KEY || !process.env.MAIL_EXPEDITEUR;
+  const expediteur = process.env.MAIL_EXPEDITEUR;
+  const fournisseur = process.env.BREVO_API_KEY || process.env.RESEND_API_KEY;
+  return !expediteur || !fournisseur;
 }

@@ -81,9 +81,15 @@ l'abonnement se simule depuis la page Mon compte.
 | Variable | Rôle |
 |---|---|
 | `APP_URL` | URL publique exacte (`https://chevaux.monsite.fr`), pour construire les liens de connexion |
-| `RESEND_API_KEY` | clé d'envoi d'emails (Resend) ; sans elle, le lien s'affiche à l'écran |
+| `BREVO_API_KEY` | clé d'envoi d'emails (Brevo) ; prioritaire si présente |
+| `RESEND_API_KEY` | clé d'envoi d'emails (Resend), utilisée si Brevo n'est pas configuré |
 | `MAIL_EXPEDITEUR` | adresse expéditrice, par exemple `Chevaux <connexion@monsite.fr>` |
 | `PREMIUM_SIMULATION` | `1` pour garder la simulation d'abonnement même quand l'email est configuré |
+
+Brevo est utilisé en priorité dès que `BREVO_API_KEY` est renseignée ; Resend prend le relais
+sinon. Dans les deux cas, le domaine de l'adresse expéditrice doit être authentifié chez le
+fournisseur (enregistrements SPF et DKIM à ajouter chez ton registrar), faute de quoi les emails
+partent en indésirable.
 
 Ajoute-les dans `deploy/.env` puis `docker compose up -d web`. Le cookie de session n'est marqué
 `Secure` que lorsque la requête arrive en HTTPS : le site doit rester derrière Caddy, jamais exposé
