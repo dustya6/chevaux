@@ -34,6 +34,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               Données issues du programme officiel PMU. Ce site ne prend ni ne place aucun pari.
             </span>
             <span>
+              <Link href="/mentions-legales">Mentions légales</Link>
+              <span aria-hidden="true"> · </span>
+              <Link href="/confidentialite">Confidentialité</Link>
+              <span aria-hidden="true"> · </span>
+              <Link href="/conditions">Conditions</Link>
+              <span aria-hidden="true"> · </span>
               <Link href="/admin">Console d&apos;administration</Link>
               <span aria-hidden="true"> · </span>
               <a href="https://appifarm.com" target="_blank" rel="noreferrer">
