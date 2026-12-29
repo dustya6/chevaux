@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomInt, scryptSync, timingSafeEqual } from "node:crypto";
 import { cookies, headers } from "next/headers";
 
 import { query } from "./db";
@@ -6,7 +6,7 @@ import { limiterSessions, limiteAtteinte, noterTentative, purger } from "./secur
 
 export const COOKIE_SESSION = "chevaux_session";
 const DUREE_SESSION_JOURS = 30;
-const DUREE_JETON_MINUTES = 20;
+const DUREE_CODE_MINUTES = 20;
 
 export type Utilisateur = {
   id: number;
@@ -52,20 +52,38 @@ export async function utilisateurCourant(): Promise<Utilisateur | null> {
   }
 }
 
-export type ResultatDemandeLien =
-  | { statut: "envoye"; jeton: string | null }
-  | { statut: "trop_recent"; jeton: null }
-  | { statut: "trop_de_requetes"; jeton: null }
-  | { statut: "email_invalide"; jeton: null };
+export type ResultatDemandeCode =
+  | { statut: "envoye"; code: string | null }
+  | { statut: "trop_recent"; code: null }
+  | { statut: "trop_de_requetes"; code: null }
+  | { statut: "email_invalide"; code: null };
 
-export async function demanderLien(emailSaisi: string): Promise<ResultatDemandeLien> {
+function codeAleatoire(): string {
+  return String(randomInt(0, 1_000_000)).padStart(6, "0");
+}
+
+function empreinteCode(code: string): string {
+  const sel = randomBytes(16).toString("hex");
+  return `${sel}:${scryptSync(code, sel, 32).toString("hex")}`;
+}
+
+function codeCorrespond(code: string, empreinte: string): boolean {
+  const [sel, attendu] = empreinte.split(":");
+  if (!sel || !attendu) return false;
+  const calcule = scryptSync(code, sel, 32);
+  const reference = Buffer.from(attendu, "hex");
+  if (reference.length !== calcule.length) return false;
+  return timingSafeEqual(calcule, reference);
+}
+
+export async function demanderCode(emailSaisi: string): Promise<ResultatDemandeCode> {
   const email = normaliserEmail(emailSaisi);
-  if (email === null) return { statut: "email_invalide", jeton: null };
+  if (email === null) return { statut: "email_invalide", code: null };
 
-  if (await limiteAtteinte("lien", { maximum: 5, fenetreMinutes: 15 })) {
-    return { statut: "trop_de_requetes", jeton: null };
+  if (await limiteAtteinte("code", { maximum: 5, fenetreMinutes: 15 })) {
+    return { statut: "trop_de_requetes", code: null };
   }
-  await noterTentative("lien");
+  await noterTentative("code");
 
   const recents = await query<{ compte: number }>(
     `select count(*)::int as compte from jetons_connexion
@@ -73,32 +91,48 @@ export async function demanderLien(emailSaisi: string): Promise<ResultatDemandeL
        and cree_le > now() - make_interval(mins => 1)`,
     [email],
   );
-  if ((recents[0]?.compte ?? 0) > 0) return { statut: "trop_recent", jeton: null };
+  if ((recents[0]?.compte ?? 0) > 0) return { statut: "trop_recent", code: null };
 
-  const jeton = jetonAleatoire();
+  const code = codeAleatoire();
   await query(
     `insert into jetons_connexion (jeton_hache, email, expire_at)
      values ($1, $2, now() + make_interval(mins => $3))`,
-    [hacher(jeton), email, DUREE_JETON_MINUTES],
+    [empreinteCode(code), email, DUREE_CODE_MINUTES],
   );
 
-  const lien = `${await baseUrl()}/connexion/verifier?jeton=${jeton}`;
-  const envoi = await envoyerLienMagique(email, lien);
+  const envoi = await envoyerCode(email, code);
   const affichable = envoi === "journal" && (await modeMaquette());
-  return { statut: "envoye", jeton: affichable ? jeton : null };
+  return { statut: "envoye", code: affichable ? code : null };
 }
 
-export async function consommerJeton(jeton: string): Promise<boolean> {
-  if (!/^[a-f0-9]{64}$/.test(jeton)) return false;
-  const utilises = await query<{ email: string }>(
-    `update jetons_connexion set utilise_at = now()
-     where jeton_hache = $1 and utilise_at is null and expire_at > now()
-     returning email`,
-    [hacher(jeton)],
-  );
-  if (utilises.length === 0) return false;
+export async function verifierCode(emailSaisi: string, codeSaisi: string): Promise<boolean> {
+  const email = normaliserEmail(emailSaisi);
+  const code = codeSaisi.replace(/\s/g, "");
+  if (email === null || !/^\d{6}$/.test(code)) return false;
 
-  const email = utilises[0].email;
+  const candidats = await query<{ jeton_hache: string }>(
+    `select jeton_hache from jetons_connexion
+     where email = $1 and utilise_at is null and expire_at > now()
+     order by cree_le desc
+     limit 5`,
+    [email],
+  );
+  for (const candidat of candidats) {
+    if (!codeCorrespond(code, candidat.jeton_hache)) continue;
+    const consommes = await query<{ email: string }>(
+      `update jetons_connexion set utilise_at = now()
+       where jeton_hache = $1 and utilise_at is null and expire_at > now()
+       returning email`,
+      [candidat.jeton_hache],
+    );
+    if (consommes.length === 0) return false;
+    await ouvrirSession(consommes[0].email);
+    return true;
+  }
+  return false;
+}
+
+async function ouvrirSession(email: string): Promise<void> {
   const comptes = await query<{ id: number }>(
     `insert into utilisateurs (email) values ($1)
      on conflict (email) do update set derniere_connexion_at = now()
@@ -130,7 +164,6 @@ export async function consommerJeton(jeton: string): Promise<boolean> {
     path: "/",
     maxAge: DUREE_SESSION_JOURS * 24 * 3600,
   });
-  return true;
 }
 
 export async function deconnecter(): Promise<void> {
@@ -166,21 +199,28 @@ function parseExpediteur(brut: string): { nom: string; email: string } {
   return { nom: "Chevaux", email: brut.trim() };
 }
 
-export async function envoyerLienMagique(
+export async function envoyerCode(
   email: string,
-  lien: string,
+  code: string,
 ): Promise<"envoye" | "journal"> {
   const expediteur = process.env.MAIL_EXPEDITEUR;
   const cleBrevo = process.env.BREVO_API_KEY;
   const cleResend = process.env.RESEND_API_KEY;
 
   if (!expediteur || (!cleBrevo && !cleResend)) {
-    console.log(`[connexion] lien magique pour ${email} : ${lien}`);
+    console.log(`[connexion] code pour ${email} : ${code}`);
     return "journal";
   }
 
-  const sujet = "Ton lien de connexion";
-  const texte = `Clique sur ce lien pour te connecter (valable ${DUREE_JETON_MINUTES} minutes) :\n${lien}`;
+  const sujet = "Ton code de connexion";
+  const texte = [
+    `Ton code de connexion est : ${code}`,
+    "",
+    `Saisis-le sur ${await baseUrl()}/connexion`,
+    `Il est valable ${DUREE_CODE_MINUTES} minutes et ne sert qu'une seule fois.`,
+    "",
+    "Si tu n'as pas demandé ce code, ignore ce message.",
+  ].join("\n");
   const { nom, email: adresseExpediteur } = parseExpediteur(expediteur);
 
   try {

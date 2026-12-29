@@ -73,14 +73,14 @@ Le fichier `.env` contient un secret et il est déjà exclu de Git.
 
 ## Comptes et abonnement premium
 
-Le site a désormais des comptes (connexion par lien magique) et un abonnement Premium dont le
-paiement **n'est pas encore branché**. Sans les variables ci-dessous, le site fonctionne en
-« mode maquette » : le lien de connexion s'affiche à l'écran au lieu d'être envoyé par email, et
-l'abonnement se simule depuis la page Mon compte.
+Le site a désormais des comptes (connexion par un code à six chiffres envoyé par email) et un
+abonnement Premium dont le paiement **n'est pas encore branché**. Sans les variables ci-dessous, le
+site fonctionne en « mode maquette » : le code s'affiche à l'écran au lieu d'être envoyé par email,
+et l'abonnement se simule depuis la page Mon compte.
 
 | Variable | Rôle |
 |---|---|
-| `APP_URL` | URL publique exacte (`https://chevaux.monsite.fr`), pour construire les liens de connexion |
+| `APP_URL` | URL publique exacte (`https://chevaux.monsite.fr`), citée dans l'email de connexion |
 | `BREVO_API_KEY` | clé d'envoi d'emails (Brevo) ; prioritaire si présente |
 | `RESEND_API_KEY` | clé d'envoi d'emails (Resend), utilisée si Brevo n'est pas configuré |
 | `MAIL_EXPEDITEUR` | adresse expéditrice, par exemple `Chevaux <connexion@monsite.fr>` |

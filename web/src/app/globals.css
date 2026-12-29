@@ -416,6 +416,14 @@ main {
   box-shadow: var(--focus);
 }
 
+.input-code {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 26px;
+  letter-spacing: 0.34em;
+  text-align: center;
+  padding: 12px 12px 12px 16px;
+}
+
 .search-form {
   display: flex;
   gap: 8px;
@@ -1484,13 +1492,31 @@ td.num {
   color: #6f4308;
 }
 
-.lien-maquette {
-  word-break: break-all;
-  font-size: 12px;
+.code-maquette {
+  font-size: 28px;
+  letter-spacing: 0.3em;
+  font-weight: 700;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  padding: 8px 10px;
+  padding: 8px 12px 8px 16px;
+  text-align: center;
+}
+
+.renvoi {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.renvoi p {
+  margin: 0;
+}
+
+.renvoi form {
+  margin: 0;
 }
 
 .liste-simple {

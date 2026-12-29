@@ -2,9 +2,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { modeMaquette, simulationAbonnement, utilisateurCourant } from "@/lib/auth";
-import { demanderLienAction } from "./actions";
+import { demanderCodeAction, verifierCodeAction } from "./actions";
 
 export const dynamic = "force-dynamic";
+
+const ADRESSE_VALABLE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export default async function ConnexionPage({
   searchParams,
@@ -15,6 +17,7 @@ export default async function ConnexionPage({
     recent?: string;
     maquette?: string;
     compte?: string;
+    email?: string;
   }>;
 }) {
   const params = await searchParams;
@@ -23,18 +26,22 @@ export default async function ConnexionPage({
 
   const maquette = await modeMaquette();
   const simulation = await simulationAbonnement();
-  const jetonAffiche =
-    params.maquette && /^[a-f0-9]{64}$/.test(params.maquette) ? params.maquette : null;
+  const email = params.email && ADRESSE_VALABLE.test(params.email) ? params.email : null;
+  const saisie =
+    email !== null &&
+    (params.envoye === "1" || params.erreur === "code" || params.erreur === "limite");
+  const codeAffiche =
+    params.maquette && /^\d{6}$/.test(params.maquette) ? params.maquette : null;
 
   return (
     <div className="shell">
       <div className="page-head">
         <div>
           <p className="eyebrow">Connexion</p>
-          <h1>Recevoir son lien</h1>
+          <h1>{saisie ? "Saisir son code" : "Recevoir un code"}</h1>
           <p className="muted small">
-            Pas de mot de passe : on t&apos;envoie un lien valable vingt minutes, qui ouvre ta
-            session pour trente jours sur cet appareil.
+            Pas de mot de passe : on t&apos;envoie un code à six chiffres, valable vingt minutes.
+            Il ouvre ta session pour trente jours sur cet appareil.
           </p>
         </div>
       </div>
@@ -56,7 +63,7 @@ export default async function ConnexionPage({
 
           {params.erreur === "limite" ? (
             <p className="notice notice--erreur">
-              Trop de demandes depuis cet appareil. Patiente un quart d&apos;heure avant de
+              Trop de tentatives depuis cet appareil. Patiente un quart d&apos;heure avant de
               réessayer.
             </p>
           ) : null}
@@ -68,60 +75,83 @@ export default async function ConnexionPage({
             </p>
           ) : null}
 
-          {params.erreur === "lien" ? (
+          {params.erreur === "code" ? (
             <p className="notice notice--erreur">
-              Ce lien n&apos;est plus valable : il a expiré ou a déjà servi. Demande-en un nouveau.
+              Ce code n&apos;est pas le bon, ou il a expiré. Vérifie les six chiffres du dernier
+              message reçu, ou demandes-en un nouveau.
             </p>
           ) : null}
 
-          {params.envoye === "1" ? (
-            <div className="notice">
-              <p>
-                Si un compte peut être ouvert avec cette adresse, un lien vient d&apos;être envoyé.
-                Il est valable vingt minutes.
-              </p>
-              {params.recent === "1" ? (
-                <p className="small muted">
-                  Un lien vient déjà d&apos;être demandé : attends une minute avant d&apos;en
-                  redemander un.
-                </p>
-              ) : null}
-            </div>
-          ) : null}
-
-          {maquette && jetonAffiche ? (
+          {maquette && codeAffiche ? (
             <div className="notice notice--maquette">
               <p>
                 <strong>Mode maquette.</strong> Aucun service d&apos;email n&apos;est configuré :
-                le lien s&apos;affiche ici au lieu d&apos;être envoyé. En production, il part par
-                email et cette encadré disparaît.
+                le code s&apos;affiche ici au lieu d&apos;être envoyé. En production, il part par
+                email et cet encadré disparaît.
               </p>
-              <p className="mono small lien-maquette">
-                /connexion/verifier?jeton={jetonAffiche}
-              </p>
-              <p>
-                <a href={`/connexion/verifier?jeton=${jetonAffiche}`} className="button">
-                  Ouvrir ma session
-                </a>
-              </p>
+              <p className="mono code-maquette">{codeAffiche}</p>
             </div>
           ) : null}
 
-          <form action={demanderLienAction} className="auth-form">
-            <label htmlFor="email">Ton adresse email</label>
-            <input
-              id="email"
-              name="email"
-              type="email"
-              required
-              autoComplete="email"
-              placeholder="prenom@exemple.fr"
-              className="input"
-            />
-            <button type="submit" className="button">
-              Recevoir mon lien
-            </button>
-          </form>
+          {saisie ? (
+            <>
+              <form action={verifierCodeAction} className="auth-form">
+                <input type="hidden" name="email" value={email} />
+                <label htmlFor="code">Ton code à six chiffres</label>
+                <input
+                  id="code"
+                  name="code"
+                  type="text"
+                  required
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="[0-9]{6}"
+                  maxLength={6}
+                  placeholder="123456"
+                  className="input input-code"
+                  autoFocus
+                />
+                <button type="submit" className="button">
+                  Me connecter
+                </button>
+              </form>
+
+              <div className="renvoi">
+                <p className="small muted">
+                  Code envoyé à <strong>{email}</strong>. Il est valable vingt minutes et ne sert
+                  qu&apos;une fois.
+                  {params.recent === "1"
+                    ? " Un code vient déjà d'être demandé : attends une minute avant d'en redemander un."
+                    : null}
+                </p>
+                <form action={demanderCodeAction}>
+                  <input type="hidden" name="email" value={email} />
+                  <button type="submit" className="button ghost">
+                    Renvoyer un code
+                  </button>
+                </form>
+                <p className="small">
+                  <Link href="/connexion">Utiliser une autre adresse</Link>
+                </p>
+              </div>
+            </>
+          ) : (
+            <form action={demanderCodeAction} className="auth-form">
+              <label htmlFor="email">Ton adresse email</label>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                required
+                autoComplete="email"
+                placeholder="prenom@exemple.fr"
+                className="input"
+              />
+              <button type="submit" className="button">
+                Recevoir mon code
+              </button>
+            </form>
+          )}
 
           <p className="provenance">
             Aucune donnée n&apos;est revendue. Ton adresse sert uniquement à te connecter et à
