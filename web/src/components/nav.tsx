@@ -7,6 +7,7 @@ const LIENS = [
   { href: "/", label: "Accueil" },
   { href: "/courses", label: "Courses" },
   { href: "/chevaux", label: "Chevaux" },
+  { href: "/comparer", label: "Comparer" },
   { href: "/statistiques", label: "Statistiques" },
   { href: "/professionnels", label: "Professionnels" },
 ];

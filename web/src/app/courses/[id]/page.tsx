@@ -358,7 +358,12 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
       ) : null}
 
       <div className="card">
-        <h2>Partants</h2>
+        <div className="section-head" style={{ justifyContent: "space-between" }}>
+          <h2>Partants</h2>
+          <Link className="button ghost" href={`/comparer?course=${courseId}`}>
+            Comparer les partants
+          </Link>
+        </div>
         <div className="table-wrap">
           <table>
             <thead>

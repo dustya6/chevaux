@@ -1165,3 +1165,116 @@ td.num {
     transition: none !important;
   }
 }
+
+/* ---------- comparateur ---------- */
+
+.compare-puce {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px 5px 6px;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--line-strong);
+  background: var(--surface);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.compare-fleche {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.compare-retirer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--surface-3);
+  color: var(--text-soft);
+  font-size: 15px;
+  line-height: 1;
+}
+
+.compare-retirer:hover {
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+.compare-entete {
+  font-weight: 750;
+}
+
+.compare-colonnes {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 110px;
+  padding: 8px 0 0;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.compare-colonne {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  height: 100%;
+  gap: 4px;
+}
+
+.compare-colonne-barre {
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+  min-height: 6px;
+}
+
+.compare-colonne-label {
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.compare-ligne {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr) 52px;
+  align-items: center;
+  gap: 8px;
+}
+
+.compare-cle {
+  font-size: 12.5px;
+  color: var(--text-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compare-barre {
+  display: block;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.compare-barre-remplie {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+}
+
+.compare-entourage {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}

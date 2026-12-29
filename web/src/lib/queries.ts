@@ -1,3 +1,4 @@
+import type { Sortie } from "@/lib/comparaison";
 import { query, querySouple } from "./db";
 
 export type CourseRow = {
@@ -711,5 +712,57 @@ export async function ventilationProfessionnel(
      order by victoires desc, departs desc
      limit 20`,
     [nom],
+  );
+}
+
+export async function sortiesDesChevaux(ids: string[]): Promise<Sortie[]> {
+  if (ids.length === 0) return [];
+  return querySouple<Sortie>(
+    `select p.cheval_id,
+            c.date_course::text as date_course,
+            coalesce(h.libelle_court, c.hippodrome_code) as hippodrome,
+            c.distance_m,
+            p.place,
+            p.driver,
+            p.entraineur,
+            m.humidite
+     from partants p
+     join courses c on c.id = p.course_id
+     left join hippodromes h on h.code = c.hippodrome_code
+     left join v_meteo_courses m on m.course_id = c.id
+     where p.cheval_id = any($1::text[])
+       and c.arrivee_definitive
+       and p.statut = 'PARTANT'
+     order by p.cheval_id, c.date_course desc`,
+    [ids],
+  );
+}
+
+export type ChevalNom = {
+  id_cheval: string;
+  nom: string;
+};
+
+export async function nomsChevaux(ids: string[]): Promise<ChevalNom[]> {
+  if (ids.length === 0) return [];
+  return querySouple<ChevalNom>(
+    `select id_cheval, nom from chevaux where id_cheval = any($1::text[])`,
+    [ids],
+  );
+}
+
+export type PartantComparaison = {
+  id_cheval: string;
+  nom: string;
+  num_pmu: number;
+};
+
+export async function partantsDeLaCourse(courseId: number): Promise<PartantComparaison[]> {
+  return querySouple<PartantComparaison>(
+    `select p.cheval_id as id_cheval, p.nom, p.num_pmu
+     from partants p
+     where p.course_id = $1 and p.cheval_id is not null and p.statut = 'PARTANT'
+     order by p.num_pmu`,
+    [courseId],
   );
 }
