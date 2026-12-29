@@ -170,16 +170,6 @@ export function formatProbability(value: number | null): string {
   }).format(value);
 }
 
-export function formatValeur(value: number | null): string {
-  if (value === null) return "—";
-  const points = value * 100;
-  const sign = points > 0 ? "+" : "";
-  const formatted = new Intl.NumberFormat("fr-FR", {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  }).format(points);
-  return `${sign}${formatted} pts`;
-}
 
 export function formatDecimal(value: number | null, digits = 2): string {
   if (value === null) return "—";

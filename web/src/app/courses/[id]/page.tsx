@@ -2,7 +2,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { AvatarCheval } from "@/components/avatar-cheval";
-import { SEUIL_VALEUR } from "@/lib/pronostic";
 import { PHOTOS_HIPPODROMES } from "@/lib/hippodromes-photos";
 import { resumerMusique } from "@/lib/musique";
 import { FerACheval, MeteoIcon } from "@/components/pictos";
@@ -24,7 +23,6 @@ import {
   formatReduction,
   formatSpecialite,
   formatTime,
-  formatValeur,
   phraseEvaluation,
 } from "@/lib/format";
 import {
@@ -253,10 +251,9 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
                   <th className="num">Rang</th>
                   <th className="num">N°</th>
                   <th>Cheval</th>
-                  <th className="num">Probabilité modèle</th>
+                  <th className="num">Modèle</th>
                   <th className="num">Cote</th>
                   <th className="num">Proba marché</th>
-                  <th className="num">Écart</th>
                 </tr>
               </thead>
               <tbody>
@@ -287,18 +284,18 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
                     </td>
                     <td className="num">{formatOdds(ligne.cote)}</td>
                     <td className="num">{formatProbability(ligne.proba_marche)}</td>
-                    <td className="num">
-                      {ligne.valeur !== null && ligne.valeur >= SEUIL_VALEUR ? (
-                        <span className="badge">{formatValeur(ligne.valeur)}</span>
-                      ) : (
-                        <span className="muted small">{formatValeur(ligne.valeur)}</span>
-                      )}
-                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+          <p className="small muted" style={{ margin: "10px 0 0" }}>
+            La colonne Modèle est une estimation secondaire, et plus faible que les cotes. Mesuré
+            sur 7 335 courses dont l&apos;arrivée est définitive : le modèle obtient 2,31 de
+            log-loss contre 2,01 pour le marché, et le meilleur mélange des deux ne retient aucune
+            part de modèle. L&apos;écart entre les deux n&apos;est donc pas une opportunité :
+            le classement suit les cotes.
+          </p>
           <h3 style={{ marginTop: 16 }}>Podium probable</h3>
           <p className="small muted" style={{ marginTop: -4 }}>
             {podium.some((ligne) => ligne.proba_marche !== null)
