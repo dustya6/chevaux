@@ -208,3 +208,39 @@ create index if not exists idx_meteos_date on meteos (date_course);
 create index if not exists idx_pronostics_course on pronostics (course_id);
 create index if not exists idx_evaluations_modele on evaluations_modele (modele, id desc);
 create index if not exists idx_cotes_historique on cotes_historique (course_id, num_pmu, releve_at desc);
+
+-- Comptes et abonnement premium (utilises par l'interface web).
+create table if not exists utilisateurs (
+    id bigint generated always as identity primary key,
+    email text not null unique,
+    role text not null default 'membre',
+    cree_le timestamptz not null default now(),
+    derniere_connexion_at timestamptz
+);
+
+create table if not exists abonnements (
+    utilisateur_id bigint primary key references utilisateurs (id) on delete cascade,
+    formule text not null default 'gratuit',
+    origine text not null default 'maquette',
+    debut_at timestamptz not null default now(),
+    fin_at timestamptz,
+    maj_at timestamptz not null default now()
+);
+
+create table if not exists sessions (
+    jeton_hache text primary key,
+    utilisateur_id bigint not null references utilisateurs (id) on delete cascade,
+    cree_le timestamptz not null default now(),
+    expire_at timestamptz not null
+);
+
+create table if not exists jetons_connexion (
+    jeton_hache text primary key,
+    email text not null,
+    cree_le timestamptz not null default now(),
+    expire_at timestamptz not null,
+    utilise_at timestamptz
+);
+
+create index if not exists idx_sessions_utilisateur on sessions (utilisateur_id);
+create index if not exists idx_jetons_connexion_email on jetons_connexion (email, cree_le desc);

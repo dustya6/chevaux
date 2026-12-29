@@ -10,6 +10,7 @@ const LIENS = [
   { href: "/comparer", label: "Comparer" },
   { href: "/statistiques", label: "Statistiques" },
   { href: "/professionnels", label: "Professionnels" },
+  { href: "/premium", label: "Premium" },
 ];
 
 export function Nav() {
@@ -26,6 +27,9 @@ export function Nav() {
       })}
       <Link href="/recherche" className="nav-recherche">
         Recherche
+      </Link>
+      <Link href="/compte" className="nav-recherche">
+        Compte
       </Link>
     </nav>
   );

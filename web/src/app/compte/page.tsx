@@ -1,0 +1,121 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+
+import { modeMaquette, utilisateurCourant } from "@/lib/auth";
+import { formatMoment } from "@/lib/format";
+import { estPremium, PRIX } from "@/lib/premium";
+import { activerPremiumAction, deconnexionAction, revenirGratuitAction } from "./actions";
+
+export const dynamic = "force-dynamic";
+
+export default async function ComptePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ bienvenue?: string }>;
+}) {
+  const params = await searchParams;
+  const utilisateur = await utilisateurCourant();
+  if (utilisateur === null) redirect("/connexion");
+
+  const maquette = await modeMaquette();
+  const premium = estPremium(utilisateur);
+
+  return (
+    <div className="shell">
+      <div className="page-head">
+        <div>
+          <p className="eyebrow">Mon compte</p>
+          <h1>{utilisateur.email}</h1>
+          <p className="muted small">
+            Formule actuelle :{" "}
+            <strong>{premium ? "Premium" : "Gratuit"}</strong>
+            {premium && utilisateur.fin_at ? ` · jusqu'au ${formatMoment(utilisateur.fin_at)}` : ""}
+          </p>
+        </div>
+        <form action={deconnexionAction}>
+          <button type="submit" className="button ghost">
+            Se déconnecter
+          </button>
+        </form>
+      </div>
+
+      {params.bienvenue === "1" ? (
+        <div className="notice" style={{ marginBottom: 18 }}>
+          Te voilà connecté. Ta session reste ouverte trente jours sur cet appareil.
+        </div>
+      ) : null}
+
+      <div className="grid cols-2">
+        <div className="card">
+          <h2>Ton accès</h2>
+          <ul className="liste-simple">
+            <li>
+              Dossier des <strong>deux courses offertes</strong> chaque jour : ouvert.
+            </li>
+            <li>
+              Dossier de <strong>toutes les courses passées</strong> : ouvert.
+            </li>
+            <li>
+              Dossier de <strong>toutes les courses du jour et de demain</strong> :{" "}
+              {premium ? "ouvert" : "réservé au Premium"}.
+            </li>
+          </ul>
+          {premium ? null : (
+            <p>
+              <Link href="/premium" className="button">
+                Passer au Premium · {PRIX.mensuel.toFixed(2).replace(".", ",")} € / mois
+              </Link>
+            </p>
+          )}
+        </div>
+
+        <div className="card">
+          <h2>Abonnement</h2>
+          {maquette ? (
+            <>
+              <p className="notice notice--maquette">
+                <strong>Mode maquette.</strong> Le paiement n&apos;est pas branché : ces deux
+                boutons simulent l&apos;abonnement pour vérifier ce que voit un abonné. Ils
+                disparaîtront le jour où Stripe sera actif.
+              </p>
+              <div className="actions-ligne">
+                {premium ? (
+                  <form action={revenirGratuitAction}>
+                    <button type="submit" className="button ghost">
+                      Repasser en gratuit
+                    </button>
+                  </form>
+                ) : (
+                  <form action={activerPremiumAction}>
+                    <button type="submit" className="button">
+                      Simuler l&apos;abonnement Premium
+                    </button>
+                  </form>
+                )}
+              </div>
+              <p className="small muted">
+                Formule commerciale prévue : {PRIX.mensuel.toFixed(2).replace(".", ",")} € par mois,
+                ou {PRIX.annuel.toFixed(0)} € par an.
+              </p>
+            </>
+          ) : (
+            <p className="muted small">
+              Ton abonnement se gère depuis cette page une fois le paiement activé. Aucun
+              prélèvement n&apos;est en cours aujourd&apos;hui.
+            </p>
+          )}
+        </div>
+      </div>
+
+      <div className="card" style={{ marginTop: 20 }}>
+        <h2>Données personnelles</h2>
+        <p className="muted small">
+          Seule ton adresse email est enregistrée, avec la date de ta dernière connexion et le
+          statut de ton abonnement. Aucune donnée de navigation, aucun cookie publicitaire. Pour
+          supprimer ton compte et tout ce qui s&apos;y rattache, écris-nous : la suppression est
+          définitive et immédiate.
+        </p>
+      </div>
+    </div>
+  );
+}

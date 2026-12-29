@@ -1,4 +1,5 @@
 import type { Sortie } from "@/lib/comparaison";
+import type { SortieCheval } from "@/lib/dossier";
 import type { TauxBrut } from "@/lib/ventilation";
 import { query, querySouple } from "./db";
 
@@ -218,7 +219,7 @@ const PRONOSTIC_COLUMNS = `
 `;
 
 const COURSE_COLUMNS = `
-  c.id,
+  c.id::int as id,
   to_char(c.date_course, 'YYYY-MM-DD') as date_course,
   c.num_reunion,
   c.num_course,
@@ -279,8 +280,39 @@ export async function coursesForDate(day: string): Promise<CourseRow[]> {
   );
 }
 
-export async function courseById(id: number): Promise<CourseRow | null> {
-  const rows = await query<CourseRow>(
+export async function coursesVitrines(day: string, limite = 2): Promise<number[]> {
+  const lignes = await querySouple<{ id: number }>(
+    `select id::int as id from v_courses
+     where date_course = $1::date
+     order by allocation_eur desc nulls last, num_reunion, num_course
+     limit $2`,
+    [day, limite],
+  );
+  return lignes.map((ligne) => ligne.id);
+}
+
+export async function sortiesDesPartants(courseId: number): Promise<SortieCheval[]> {
+  return querySouple<SortieCheval>(
+    `select p.cheval_id,
+            c.date_course::text as date_course,
+            c.hippodrome_code,
+            c.distance_m,
+            p.place,
+            p.driver
+     from partants p
+     join courses c on c.id = p.course_id
+     where p.cheval_id in (
+             select cheval_id from partants where course_id = $1 and cheval_id is not null
+           )
+       and c.arrivee_definitive
+       and p.statut = 'PARTANT'
+       and p.course_id <> $1
+     order by p.cheval_id, c.date_course desc`,
+    [courseId],
+  );
+}
+
+export async function courseById(id: number): Promise<CourseRow | null> {  const rows = await query<CourseRow>(
     `select ${COURSE_COLUMNS} from v_courses c where c.id = $1`,
     [id],
   );

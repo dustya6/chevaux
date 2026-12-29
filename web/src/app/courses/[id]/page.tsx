@@ -2,7 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { AvatarCheval } from "@/components/avatar-cheval";
+import { DossierCourse, DossierVerrouille } from "@/components/dossier-course";
+import { utilisateurCourant } from "@/lib/auth";
+import { construireDossier, regrouperParCheval } from "@/lib/dossier";
 import { PHOTOS_HIPPODROMES } from "@/lib/hippodromes-photos";
+import { aujourdhuiParis, deciderDossier, libelleMotif } from "@/lib/premium";
 import { resumerMusique } from "@/lib/musique";
 import { FerACheval, MeteoIcon } from "@/components/pictos";
 
@@ -28,11 +32,14 @@ import {
 import {
   courseById,
   courseMeteo,
+  coursesVitrines,
   derniereEvaluationModele,
   partantsForCourse,
   ferrageDesPartants,
   hippodromeParCode,
+  mouvementsCotes,
   pronosticsForCourse,
+  sortiesDesPartants,
 } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
@@ -83,6 +90,35 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
     ferrageDesPartants(courseId),
     course.hippodrome_code ? hippodromeParCode(course.hippodrome_code) : Promise.resolve(null),
   ]);
+  const utilisateur = await utilisateurCourant();
+  const vitrines = await coursesVitrines(aujourdhuiParis());
+  const acces = deciderDossier(
+    {
+      id: course.id,
+      date_course: course.date_course,
+      arrivee_definitive: course.arrivee_definitive,
+    },
+    utilisateur,
+    vitrines,
+  );
+  const dossier = acces.ouvert
+    ? construireDossier(
+        partants
+          .filter((partant) => partant.statut === "PARTANT")
+          .map((partant) => ({
+            num_pmu: partant.num_pmu,
+            nom: partant.nom,
+            cheval_id: partant.cheval_id,
+            driver: partant.driver,
+            cote_direct: partant.cote_direct,
+            deferre: partant.deferre,
+          })),
+        regrouperParCheval(await sortiesDesPartants(courseId)),
+        { distance_m: course.distance_m, hippodrome_code: course.hippodrome_code },
+      )
+    : [];
+  const mouvements = acces.ouvert ? await mouvementsCotes(courseId) : [];
+
   const podium = [...pronostics]
     .sort(
       (a, b) =>
@@ -356,6 +392,18 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
           </p>
         </div>
       ) : null}
+
+      {acces.ouvert ? (
+        <DossierCourse
+          lignes={dossier}
+          mouvements={mouvements}
+          distance={course.distance_m}
+          hippodrome={nomHippodrome}
+          motif={libelleMotif(acces.motif)}
+        />
+      ) : (
+        <DossierVerrouille courseId={course.id} />
+      )}
 
       <div className="card">
         <div className="section-head" style={{ justifyContent: "space-between" }}>

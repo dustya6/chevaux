@@ -71,6 +71,27 @@ nano .env
 Garde le mot de passe alphanumérique : `@ : / ? #` casseraient l'adresse de connexion à la base.
 Le fichier `.env` contient un secret et il est déjà exclu de Git.
 
+## Comptes et abonnement premium
+
+Le site a désormais des comptes (connexion par lien magique) et un abonnement Premium dont le
+paiement **n'est pas encore branché**. Sans les variables ci-dessous, le site fonctionne en
+« mode maquette » : le lien de connexion s'affiche à l'écran au lieu d'être envoyé par email, et
+l'abonnement se simule depuis la page Mon compte.
+
+| Variable | Rôle |
+|---|---|
+| `APP_URL` | URL publique exacte (`https://chevaux.monsite.fr`), pour construire les liens de connexion |
+| `RESEND_API_KEY` | clé d'envoi d'emails (Resend) ; sans elle, le lien s'affiche à l'écran |
+| `MAIL_EXPEDITEUR` | adresse expéditrice, par exemple `Chevaux <connexion@monsite.fr>` |
+| `PREMIUM_SIMULATION` | `1` pour garder la simulation d'abonnement même quand l'email est configuré |
+
+Ajoute-les dans `deploy/.env` puis `docker compose up -d web`. Le cookie de session n'est marqué
+`Secure` que lorsque la requête arrive en HTTPS : le site doit rester derrière Caddy, jamais exposé
+en HTTP direct.
+
+Le jour où Stripe sera branché, ces réglages restent valables ; les abonnements simulés
+(`origine = 'maquette'`) devront être remis à zéro.
+
 ## Étape 4 — vérifier que le port local est libre
 
 ```bash
