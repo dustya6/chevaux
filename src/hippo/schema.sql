@@ -125,6 +125,36 @@ create table if not exists meteos (
     primary key (hippodrome_code, date_course)
 );
 
+
+create table if not exists pronostics (
+    course_id bigint not null references courses (id) on delete cascade,
+    num_pmu smallint not null,
+    score double precision not null,
+    probabilite double precision not null,
+    cote double precision,
+    proba_marche double precision,
+    valeur double precision,
+    modele text not null,
+    calibre boolean not null default false,
+    calcule_at timestamptz not null default now(),
+    primary key (course_id, num_pmu)
+);
+
+create table if not exists evaluations_modele (
+    id bigserial primary key,
+    modele text not null,
+    calcule_at timestamptz not null default now(),
+    courses int not null,
+    partants int not null,
+    courses_ajustement int not null,
+    courses_evaluation int not null,
+    temperature double precision not null,
+    calibre boolean not null,
+    log_loss_modele double precision,
+    log_loss_marche double precision,
+    log_loss_uniforme double precision
+);
+
 alter table hippodromes add column if not exists latitude double precision;
 alter table hippodromes add column if not exists longitude double precision;
 alter table hippodromes add column if not exists geocode_source text;
@@ -138,6 +168,15 @@ alter table reunions add column if not exists meteo_prevision_at timestamptz;
 alter table courses add column if not exists conditions text;
 alter table partants add column if not exists reduction_km_ms integer;
 alter table partants add column if not exists temps_obtenu_ms integer;
+alter table partants add column if not exists cote_reference numeric(8, 2);
+
+create table if not exists cotes_historique (
+    course_id bigint not null references courses (id) on delete cascade,
+    num_pmu smallint not null,
+    releve_at timestamptz not null default now(),
+    cote numeric(8, 2) not null,
+    primary key (course_id, num_pmu, releve_at)
+);
 
 do $$
 declare
@@ -166,3 +205,70 @@ create index if not exists idx_partants_entraineur on partants (entraineur);
 create index if not exists idx_performances_cheval on performances (cheval_id, date_course);
 create index if not exists idx_performances_nom on performances (nom_cheval, date_course);
 create index if not exists idx_meteos_date on meteos (date_course);
+create index if not exists idx_pronostics_course on pronostics (course_id);
+create index if not exists idx_evaluations_modele on evaluations_modele (modele, id desc);
+create index if not exists idx_cotes_historique on cotes_historique (course_id, num_pmu, releve_at desc);
+
+-- Comptes et abonnement premium (utilises par l'interface web).
+create table if not exists utilisateurs (
+    id bigint generated always as identity primary key,
+    email text not null unique,
+    role text not null default 'membre',
+    cree_le timestamptz not null default now(),
+    derniere_connexion_at timestamptz
+);
+
+alter table utilisateurs add column if not exists mot_de_passe_hache text;
+alter table utilisateurs add column if not exists mot_de_passe_maj_at timestamptz;
+
+create table if not exists abonnements (
+    utilisateur_id bigint primary key references utilisateurs (id) on delete cascade,
+    formule text not null default 'gratuit',
+    origine text not null default 'maquette',
+    debut_at timestamptz not null default now(),
+    fin_at timestamptz,
+    maj_at timestamptz not null default now()
+);
+
+create table if not exists sessions (
+    jeton_hache text primary key,
+    utilisateur_id bigint not null references utilisateurs (id) on delete cascade,
+    cree_le timestamptz not null default now(),
+    expire_at timestamptz not null
+);
+
+create table if not exists jetons_connexion (
+    jeton_hache text primary key,
+    email text not null,
+    cree_le timestamptz not null default now(),
+    expire_at timestamptz not null,
+    utilise_at timestamptz
+);
+
+create index if not exists idx_sessions_utilisateur on sessions (utilisateur_id);
+create index if not exists idx_jetons_connexion_email on jetons_connexion (email, cree_le desc);
+
+-- Codes cadeaux donnant un acces Premium temporaire. Le code n'est jamais stocke en clair,
+-- seulement son empreinte : il est affiche une seule fois, a la creation.
+create table if not exists codes_cadeaux (
+    id bigint generated always as identity primary key,
+    code_hache text not null unique,
+    duree_jours integer not null check (duree_jours > 0),
+    libelle text,
+    cree_le timestamptz not null default now(),
+    expire_le timestamptz,
+    utilise_le timestamptz,
+    utilisateur_id bigint references utilisateurs (id) on delete set null
+);
+
+create index if not exists idx_codes_cadeaux_utilisateur on codes_cadeaux (utilisateur_id);
+
+-- Limitation de debit des tentatives (adresse IP hachee, jamais en clair).
+create table if not exists tentatives (
+    id bigint generated always as identity primary key,
+    action text not null,
+    ip_hache text not null,
+    cree_le timestamptz not null default now()
+);
+
+create index if not exists idx_tentatives_action on tentatives (action, ip_hache, cree_le desc);

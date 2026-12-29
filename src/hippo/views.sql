@@ -1,3 +1,19 @@
+drop view if exists
+    v_courses,
+    v_trot_france,
+    v_meteo_courses,
+    v_partants_courses,
+    v_stats_chevaux,
+    v_stats_drivers,
+    v_stats_entraineurs,
+    v_stats_deferrage,
+    v_stats_ferrage_cheval,
+    v_affinite_meteo_cheval,
+    v_pronostics,
+    v_cote_mouvement,
+    v_evaluations_modele
+cascade;
+
 create or replace view v_courses as
 select
     c.id,
@@ -82,6 +98,7 @@ select
     p.deferre,
     p.place,
     p.cote_direct,
+    p.cote_reference,
     p.reduction_km_ms,
     p.gains_carriere_centimes
 from partants p
@@ -150,6 +167,22 @@ where c.arrivee_definitive
   and p.statut = 'PARTANT'
 group by p.deferre;
 
+create or replace view v_stats_ferrage_cheval as
+select
+    p.cheval_id,
+    p.deferre,
+    count(*)::int as courses,
+    count(*) filter (where p.place = 1)::int as victoires,
+    round(100.0 * count(*) filter (where p.place = 1) / nullif(count(*), 0), 2) as taux_victoire_pct
+from partants p
+join courses c on c.id = p.course_id
+where c.arrivee_definitive
+  and c.specialite like 'TROT%'
+  and p.statut = 'PARTANT'
+  and p.cheval_id is not null
+  and p.deferre is not null
+group by p.cheval_id, p.deferre;
+
 create or replace view v_affinite_meteo_cheval as
 select
     t.cheval_id,
@@ -178,3 +211,63 @@ from (
       and v.temperature_archive_c is not null
 ) t
 group by t.cheval_id, t.nom, t.tranche;
+
+create or replace view v_pronostics as
+select
+    pr.course_id,
+    c.date_course,
+    c.num_reunion,
+    c.num_course,
+    c.hippodrome_code,
+    c.libelle,
+    c.specialite,
+    c.distance_m,
+    c.heure_depart,
+    pr.num_pmu,
+    p.nom,
+    p.driver,
+    p.entraineur,
+    p.deferre,
+    row_number() over (partition by pr.course_id order by pr.probabilite desc, pr.num_pmu)::int as rang,
+    pr.probabilite::float8 as probabilite,
+    pr.cote::float8 as cote,
+    p.cote_reference::float8 as cote_reference,
+    pr.proba_marche::float8 as proba_marche,
+    pr.valeur::float8 as valeur,
+    pr.score::float8 as score,
+    pr.modele,
+    pr.calibre,
+    pr.calcule_at
+from pronostics pr
+join courses c on c.id = pr.course_id
+left join partants p on p.course_id = pr.course_id and p.num_pmu = pr.num_pmu;
+
+create or replace view v_cote_mouvement as
+select
+    h.course_id,
+    h.num_pmu,
+    (array_agg(h.cote order by h.releve_at))[1] as cote_ouverture,
+    (array_agg(h.cote order by h.releve_at desc))[1] as cote_derniere,
+    min(h.cote) as cote_min,
+    max(h.cote) as cote_max,
+    min(h.releve_at) as premier_releve_at,
+    max(h.releve_at) as dernier_releve_at,
+    count(*)::int as releves
+from cotes_historique h
+group by h.course_id, h.num_pmu;
+
+create or replace view v_evaluations_modele as
+select
+    id,
+    modele,
+    calcule_at,
+    courses,
+    partants,
+    courses_ajustement,
+    courses_evaluation,
+    temperature::float8 as temperature,
+    calibre,
+    log_loss_modele::float8 as log_loss_modele,
+    log_loss_marche::float8 as log_loss_marche,
+    log_loss_uniforme::float8 as log_loss_uniforme
+from evaluations_modele;

@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { AvatarCheval } from "@/components/avatar-cheval";
+
 import { searchChevaux } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
@@ -66,9 +68,12 @@ export default async function RecherchePage({
                   {results.map((hit) => (
                     <tr key={hit.id_cheval}>
                       <td>
-                        <Link href={`/chevaux/${encodeURIComponent(hit.id_cheval)}`}>
-                          {hit.nom}
-                        </Link>
+                        <span className="nom-avec-avatar">
+                          <AvatarCheval nom={hit.nom} taille={26} />
+                          <Link href={`/chevaux/${encodeURIComponent(hit.id_cheval)}`}>
+                            {hit.nom}
+                          </Link>
+                        </span>
                       </td>
                       <td className="small muted">{hit.race ?? "—"}</td>
                       <td className="small muted">{hit.sexe ?? "—"}</td>

@@ -1,4 +1,9 @@
 import Link from "next/link";
+
+import { AvatarCheval } from "@/components/avatar-cheval";
+import { BarresTaux, CourbePlaces } from "@/components/graphique";
+import { VerrouPremium } from "@/components/reserve";
+import { MeteoIcon, type Temps } from "@/components/pictos";
 import { notFound } from "next/navigation";
 
 import {
@@ -16,9 +21,23 @@ import {
   chevalCourses,
   chevalPerformances,
   chevalStats,
+  listHippodromes,
 } from "@/lib/queries";
+import { suisPremium } from "@/lib/premium";
+import {
+  serieDesDernieresCourses,
+  ventilerParDistance,
+  ventilerParHippodrome,
+  type PartieTerminee,
+} from "@/lib/ventilation";
 
 export const dynamic = "force-dynamic";
+
+function tempsDeLaTranche(tranche: string): Temps {
+  if (tranche === "froid") return "neige";
+  if (tranche === "chaud") return "soleil";
+  return "nuage";
+}
 
 function decodeId(raw: string): string {
   try {
@@ -64,32 +83,65 @@ export default async function ChevalPage({ params }: { params: Promise<{ id: str
     );
   }
 
-  const [stats, courses, performances, affinite] = await Promise.all([
+  const [stats, courses, performances, affinite, hippodromes] = await Promise.all([
     chevalStats(chevalId),
     chevalCourses(chevalId),
     chevalPerformances(chevalId, cheval.nom),
     chevalAffiniteMeteo(chevalId, cheval.nom),
+    listHippodromes(),
   ]);
+  const premium = await suisPremium();
   const echantillonFaible = affinite.some((ligne) => ligne.courses < 10);
+
+  const nomsHippodromes = new Map(hippodromes.map((ligne) => [ligne.code, ligne.libelle_court]));
+  const nomHippodrome = (code: string | null) =>
+    code === null ? "—" : (nomsHippodromes.get(code) ?? code);
+  const partiesTerminees: PartieTerminee[] = courses
+    .filter((course) => course.statut === "PARTANT" && course.arrivee_definitive)
+    .map((course) => ({
+      date_course: course.date_course,
+      hippodrome: nomHippodrome(course.hippodrome_code),
+      distance_m: course.distance_m,
+      place: course.place,
+    }));
+  const serie = serieDesDernieresCourses(partiesTerminees, 10);
+  const parDistance = ventilerParDistance(partiesTerminees);
+  const parHippodrome = ventilerParHippodrome(partiesTerminees).slice(0, 8);
 
   return (
     <div className="shell">
       <div className="page-head">
-        <div>
-          <p className="eyebrow">Fiche cheval</p>
-          <div className="horse-title">
-            <h1 style={{ margin: 0 }}>{cheval.nom}</h1>
-            {cheval.sexe ? <span className="badge">{cheval.sexe}</span> : null}
-            {cheval.race ? <span className="badge blue">{cheval.race}</span> : null}
+        <div className="fiche-cheval-titre">
+          <AvatarCheval nom={cheval.nom} taille={56} />
+          <div>
+            <p className="eyebrow">Fiche cheval</p>
+            <div className="horse-title">
+              <h1 style={{ margin: 0 }}>{cheval.nom}</h1>
+              {cheval.sexe ? <span className="badge">{cheval.sexe}</span> : null}
+              {cheval.race ? <span className="badge blue">{cheval.race}</span> : null}
+            </div>
+            <p className="muted small">
+              {cheval.pere ? `Père : ${cheval.pere}` : "Père inconnu"} ·{" "}
+              {cheval.mere ? `Mère : ${cheval.mere}` : "Mère inconnue"}
+              {cheval.robe ? ` · Robe : ${cheval.robe.toLowerCase()}` : ""}
+            </p>
           </div>
-          <p className="muted small">
-            {cheval.pere ? `Père : ${cheval.pere}` : "Père inconnu"} ·{" "}
-            {cheval.mere ? `Mère : ${cheval.mere}` : "Mère inconnue"}
-            {cheval.robe ? ` · Robe : ${cheval.robe.toLowerCase()}` : ""}
-          </p>
         </div>
       </div>
 
+      {!premium ? (
+        <VerrouPremium
+          titre="Ses statistiques"
+          description="Les chiffres de ce cheval : taux de victoire, courbe de ses dernières courses, rendement par distance et par hippodrome, affinité météo."
+          points={[
+            "Courses, victoires, podiums et taux de victoire.",
+            "Courbe de ses dix dernières courses.",
+            "Rendement par tranche de distance et par hippodrome.",
+            "Affinité météo, tranche par tranche.",
+          ]}
+        />
+      ) : (
+        <>
       {stats.departs === 0 ? (
         <div className="notice" style={{ marginBottom: 20 }}>
           Ce cheval figure dans la base mais aucune de ses courses n&apos;a encore été collectée.
@@ -122,6 +174,55 @@ export default async function ChevalPage({ params }: { params: Promise<{ id: str
       )}
 
       <div className="card" style={{ marginBottom: 20 }}>
+        <h2>Évolution sur ses dernières courses</h2>
+        {serie.length < 2 ? (
+          <p className="muted small">
+            Il faut au moins deux courses terminées pour tracer une évolution. Cette fiche
+            s&apos;enrichira à mesure que les arrivées seront publiées.
+          </p>
+        ) : (
+          <>
+            <p className="muted small">
+              Place obtenue à chacune de ses {serie.length} dernières courses, de la plus ancienne à
+              gauche à la plus récente à droite. Plus le point est haut, meilleure est la place.
+            </p>
+            <CourbePlaces points={serie} />
+            <p className="provenance">
+              Seules les courses dont l&apos;arrivée est officielle sont représentées. Un cheval
+              disqualifié, arrêté ou distancé apparaît sur la ligne « NC ».
+            </p>
+          </>
+        )}
+      </div>
+
+      <div className="grid cols-2" style={{ marginBottom: 20 }}>
+        <div className="card">
+          <h2>Ses distances</h2>
+          {parDistance.length === 0 ? (
+            <p className="muted small">Aucune course terminée à ventiler pour l&apos;instant.</p>
+          ) : (
+            <>
+              <p className="muted small">Taux de victoire par tranche de 500 mètres.</p>
+              <BarresTaux lignes={parDistance} />
+            </>
+          )}
+        </div>
+        <div className="card">
+          <h2>Ses hippodromes</h2>
+          {parHippodrome.length === 0 ? (
+            <p className="muted small">Aucune course terminée à ventiler pour l&apos;instant.</p>
+          ) : (
+            <>
+              <p className="muted small">
+                Les huit hippodromes où il a le mieux réussi, avec le nombre de courses courues.
+              </p>
+              <BarresTaux lignes={parHippodrome} />
+            </>
+          )}
+        </div>
+      </div>
+
+      <div className="card" style={{ marginBottom: 20 }}>
         <h2>Affinité météo</h2>
         {affinite.length === 0 ? (
           <p className="muted small">
@@ -148,7 +249,16 @@ export default async function ChevalPage({ params }: { params: Promise<{ id: str
                 <tbody>
                   {affinite.map((ligne) => (
                     <tr key={ligne.tranche}>
-                      <td>{formatTranche(ligne.tranche)}</td>
+                      <td>
+                        <span className="tranche-icone">
+                          <MeteoIcon
+                            temps={tempsDeLaTranche(ligne.tranche)}
+                            taille={20}
+                            className="meteo-icone"
+                          />
+                          {formatTranche(ligne.tranche)}
+                        </span>
+                      </td>
                       <td className="num">{ligne.courses}</td>
                       <td className="num">{ligne.victoires}</td>
                       <td className="num">{ligne.places}</td>
@@ -179,6 +289,9 @@ export default async function ChevalPage({ params }: { params: Promise<{ id: str
         </p>
       </div>
 
+        </>
+      )}
+
       <div className="card" style={{ marginBottom: 20 }}>
         <h2>Ses courses</h2>
         {courses.length === 0 ? (
@@ -203,7 +316,7 @@ export default async function ChevalPage({ params }: { params: Promise<{ id: str
                 {courses.map((course) => (
                   <tr key={`${course.course_id}-${course.date_course}`}>
                     <td className="mono small">{formatDate(course.date_course)}</td>
-                    <td>{course.hippodrome_code ?? "—"}</td>
+                    <td className="small">{nomHippodrome(course.hippodrome_code)}</td>
                     <td>
                       <Link href={`/courses/${course.course_id}`}>
                         <span className="small">{course.libelle}</span>

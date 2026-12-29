@@ -180,6 +180,8 @@ def partant_row(
     gains = gains if isinstance(gains, dict) else {}
     rapport = partant.get("dernierRapportDirect")
     rapport = rapport if isinstance(rapport, dict) else {}
+    reference = partant.get("dernierRapportReference")
+    reference = reference if isinstance(reference, dict) else {}
     place = _as_int(partant.get("ordreArrivee"))
     if place is None and arrivee_places is not None:
         place = arrivee_places.get(num_pmu)
@@ -212,6 +214,7 @@ def partant_row(
         "place": place,
         "statut": _as_text(partant.get("statut")),
         "cote_direct": _as_float(rapport.get("rapport")),
+        "cote_reference": _as_float(reference.get("rapport")),
         "reduction_km_ms": _as_int(partant.get("reductionKilometrique")),
         "temps_obtenu_ms": _as_int(partant.get("tempsObtenu")),
     }

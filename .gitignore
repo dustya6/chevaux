@@ -17,3 +17,4 @@ node_modules/
 web/.env.local
 next-env.d.ts
 *.tsbuildinfo
+deploy/.env

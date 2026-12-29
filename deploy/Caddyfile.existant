@@ -1,0 +1,7 @@
+# Bloc a ajouter dans TON Caddyfile existant (celui qui occupe deja 80 et 443).
+# Remplace le domaine, puis recharge Caddy : sudo systemctl reload caddy
+
+chevaux.monsite.fr {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3000
+}
