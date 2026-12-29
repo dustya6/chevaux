@@ -202,3 +202,16 @@ export function phraseEvaluation(
     "signal, ne les utilisez pas pour décider."
   );
 }
+
+export function formatStatutCourse(value: string | null): string {
+  if (!value) return "—";
+  const connus: Record<string, string> = {
+    PROGRAMMEE: "À venir",
+    DEPART_IMMINENT: "Départ imminent",
+    ROUGE_AUX_PARTANTS: "Chevaux en piste",
+    ARRIVEE_DEFINITIVE: "Arrivée",
+    ARRIVEE_DEFINITIVE_COMPLETE: "Arrivée",
+    FIN_COURSE: "Terminée",
+  };
+  return connus[value] ?? "En cours";
+}

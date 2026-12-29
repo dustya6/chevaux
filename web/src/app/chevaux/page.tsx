@@ -63,15 +63,19 @@ export default async function ChevauxPage({
                   <th className="num">Victoires</th>
                   <th className="num">Podiums</th>
                   <th className="num">Taux</th>
+                  <th aria-hidden="true"></th>
                 </tr>
               </thead>
               <tbody>
                 {chevaux.map((cheval) => (
-                  <tr key={cheval.id_cheval}>
+                  <tr key={cheval.id_cheval} className="ligne-lien">
                     <td>
                       <span className="nom-avec-avatar">
                         <AvatarCheval nom={cheval.nom} taille={24} />
-                        <Link href={`/chevaux/${encodeURIComponent(cheval.id_cheval)}`}>
+                        <Link
+                          href={`/chevaux/${encodeURIComponent(cheval.id_cheval)}`}
+                          className="etiree"
+                        >
                           {cheval.nom}
                         </Link>
                       </span>
@@ -81,6 +85,9 @@ export default async function ChevauxPage({
                     <td className="num">{cheval.places}</td>
                     <td className="num">
                       {formatProbability(cheval.taux === null ? null : cheval.taux / 100)}
+                    </td>
+                    <td className="chev-cell" aria-hidden="true">
+                      <span className="chev">›</span>
                     </td>
                   </tr>
                 ))}

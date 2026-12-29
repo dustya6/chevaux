@@ -24,6 +24,7 @@ import {
   latestDate,
   listDates,
   nextDateFrom,
+  listHippodromes,
   podiumsDuJour,
   type CourseRow,
 } from "@/lib/queries";
@@ -127,10 +128,11 @@ export default async function HomePage({
     }
   }
 
-  const [podiums, evaluation, fraicheur] = await Promise.all([
+  const [podiums, evaluation, fraicheur, hippodromes] = await Promise.all([
     podiumsDuJour(day, 3),
     derniereEvaluationModele(),
     fraicheurJour(day),
+    listHippodromes(),
   ]);
   const ageCotes = ageMinutes(fraicheur.dernier_ingest);
   const cotesAnciennes = ageCotes !== null && ageCotes >= SEUIL_COTES_ANCIENNES;
@@ -147,6 +149,11 @@ export default async function HomePage({
   const nonCalibre = evaluation ? !evaluation.calibre : false;
 
   const reunions = groupByReunion(courses);
+  const libellesHippodromes = new Map(
+    hippodromes.map((ligne) => [ligne.code, ligne.libelle_court]),
+  );
+  const nomHippodrome = (code: string | null | undefined): string =>
+    code ? (libellesHippodromes.get(code) ?? code) : "";
   const totalCourses = courses.length;
   const totalPartants = courses.reduce((sum, course) => sum + (course.nb_declares_partants ?? 0), 0);
 
@@ -227,6 +234,25 @@ export default async function HomePage({
         </div>
       ) : null}
 
+      <div className="stats">
+        <div className="stat">
+          <div className="value">{totalCourses}</div>
+          <div className="label">Courses</div>
+        </div>
+        <div className="stat">
+          <div className="value">{totalPartants}</div>
+          <div className="label">Partants</div>
+        </div>
+        <div className="stat">
+          <div className="value">{reunions.length}</div>
+          <div className="label">Réunions</div>
+        </div>
+        <div className="stat">
+          <div className="value">{courses.filter((c) => c.arrivee_definitive).length}</div>
+          <div className="label">Arrivées</div>
+        </div>
+      </div>
+
       {podiums.length > 0 ? (
         <section className="card" style={{ marginBottom: 20 }}>
           <div className="section-head">
@@ -258,18 +284,25 @@ export default async function HomePage({
               const lignes = podiums.filter((ligne) => ligne.course_id === courseId);
               const premiere = lignes[0];
               return (
-                <Link key={courseId} href={`/courses/${courseId}`} className="podium">
-                  <div className="podium-head">
-                    <span className="course-time">{formatTime(premiere.heure_depart)}</span>
-                    <span className="podium-titre">
-                      {premiere.hippodrome_code ?? ""} · C{premiere.num_course} · {premiere.libelle}
+                <Link key={courseId} href={`/courses/${courseId}`} className="podium tap">
+                  <div className="podium-titre">
+                    <span className="podium-head">
+                      <span className="course-time">{formatTime(premiere.heure_depart)}</span>
+                      <span className="podium-nom-titre">
+                        {nomHippodrome(premiere.hippodrome_code)}
+                        <span className="small muted">
+                          {" "}
+                          · C{premiere.num_course} · {formatDistance(premiere.distance_m)}
+                        </span>
+                      </span>
                     </span>
-                    <span className="small muted">
-                      {lignes.length > 0 && premiere.specialite
-                        ? formatDistance(premiere.distance_m)
-                        : ""}
+                    <span className="chev" aria-hidden="true">
+                      ›
                     </span>
                   </div>
+                  <p className="small muted" style={{ marginBottom: 10 }}>
+                    {premiere.libelle}
+                  </p>
                   <ol className="podium-liste">
                     {lignes.map((ligne) => (
                       <li key={ligne.num_pmu} className="podium-ligne">
@@ -311,6 +344,11 @@ export default async function HomePage({
         </section>
       ) : null}
 
+      <div className="section-head" style={{ marginTop: 26, marginBottom: 10 }}>
+        <h2>Toutes les courses du jour</h2>
+        <span className="badge">{reunions.length} réunions</span>
+      </div>
+
       <div className="stack">
         {reunions.map((reunion) => {
           const first = reunion.courses[0];
@@ -318,7 +356,7 @@ export default async function HomePage({
             <section key={reunion.numReunion} className="card reunion">
               <div className="reunion-head">
                 <span className="badge accent">R{reunion.numReunion}</span>
-                <span className="name">{reunion.hippodrome}</span>
+                <span className="name">{nomHippodrome(reunion.hippodrome)}</span>
                 <span className="meta">{first.nature === "NOCTURNE" ? "Nocturne" : ""}</span>
                 <span className="meteo">
                   <MeteoIcon
@@ -350,6 +388,9 @@ export default async function HomePage({
                       ) : (
                         <span className="badge">À venir</span>
                       )}
+                    </span>
+                    <span className="chev" aria-hidden="true">
+                      ›
                     </span>
                   </Link>
                 ))}

@@ -552,11 +552,14 @@ export async function podiumsDuJour(day: string, parCourse = 3): Promise<PodiumR
 export type HippodromeRow = {
   code: string;
   libelle: string;
+  libelle_court: string;
 };
 
 export async function listHippodromes(): Promise<HippodromeRow[]> {
   return query<HippodromeRow>(
-    `select code, coalesce(libelle_long, libelle_court) as libelle
+    `select code,
+            coalesce(libelle_long, libelle_court) as libelle,
+            libelle_court
      from hippodromes
      order by libelle_court`,
   );

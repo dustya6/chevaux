@@ -109,6 +109,14 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
     return index === -1 ? null : index + 1;
   };
   const photo = course.hippodrome_code ? PHOTOS_HIPPODROMES[course.hippodrome_code] : undefined;
+  const nomParNumero = new Map(partants.map((partant) => [partant.num_pmu, partant.nom]));
+  const podiumArrivee = (course.ordre_arrivee ?? [])
+    .slice(0, 3)
+    .map((groupe, index) => ({
+      rang: index + 1,
+      numeros: groupe,
+      nom: groupe.map((numero) => nomParNumero.get(numero) ?? `n°${numero}`).join(" / "),
+    }));
 
   return (
     <div className="shell">
@@ -175,16 +183,17 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
       {course.arrivee_definitive && course.ordre_arrivee ? (
         <div className="card" style={{ marginBottom: 20 }}>
           <h3>Arrivée officielle</h3>
-          <div className="arrivee">
-            {course.ordre_arrivee.map((group, index) => (
-              <span
-                key={index}
-                className={`place-chip${index === 0 ? " p1" : index === 1 ? " p2" : index === 2 ? " p3" : ""}`}
-              >
-                {group.join("-")}
-              </span>
+          <ol className="arrivee-liste">
+            {podiumArrivee.map((ligne) => (
+              <li key={ligne.rang} className="arrivee-ligne">
+                <span className={`place-chip${ligne.rang === 1 ? " p1" : ligne.rang === 2 ? " p2" : " p3"}`}>
+                  {ligne.rang}
+                </span>
+                <span className="arrivee-nom">{ligne.nom}</span>
+                <span className="small muted nowrap">n°{ligne.numeros.join("-")}</span>
+              </li>
             ))}
-          </div>
+          </ol>
         </div>
       ) : null}
 

@@ -83,14 +83,16 @@ export default async function ProfessionnelsPage({
                   <th className="num">Podiums</th>
                   <th className="num">Taux victoire</th>
                   <th className="num">Taux podium</th>
+                  <th aria-hidden="true"></th>
                 </tr>
               </thead>
               <tbody>
                 {personnes.map((personne) => (
-                  <tr key={personne.nom}>
+                  <tr key={personne.nom} className="ligne-lien">
                     <td>
                       <Link
                         href={`/professionnels/${role}/${encodeURIComponent(personne.nom)}`}
+                        className="etiree"
                       >
                         {personne.nom}
                       </Link>
@@ -100,6 +102,9 @@ export default async function ProfessionnelsPage({
                     <td className="num">{personne.places}</td>
                     <td className="num">{formatProbability(personne.taux / 100)}</td>
                     <td className="num">{formatProbability(personne.taux_place / 100)}</td>
+                    <td className="chev-cell" aria-hidden="true">
+                      <span className="chev">›</span>
+                    </td>
                   </tr>
                 ))}
               </tbody>

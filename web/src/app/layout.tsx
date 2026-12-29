@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { FerACheval } from "@/components/pictos";
+import { Nav } from "@/components/nav";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -23,16 +24,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <span>Chevaux</span>
               <span className="tag">analyse hippique</span>
             </Link>
-            <nav className="nav">
-              <Link href="/">Accueil</Link>
-              <Link href="/courses">Courses</Link>
-              <Link href="/chevaux">Chevaux</Link>
-              <Link href="/statistiques">Statistiques</Link>
-              <Link href="/professionnels">Professionnels</Link>
-              <Link href="/recherche" className="nav-recherche">
-                Recherche
-              </Link>
-            </nav>
+            <Nav />
           </div>
         </header>
         <main>{children}</main>

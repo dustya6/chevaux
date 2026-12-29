@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { AvatarCheval } from "@/components/avatar-cheval";
 
-import { formatDistance, formatSpecialite, formatTime } from "@/lib/format";
+import { formatDistance, formatSpecialite, formatStatutCourse, formatTime } from "@/lib/format";
 import {
   coursesFiltrees,
   listHippodromes,
@@ -24,7 +24,8 @@ function familleDemandee(valeur: string | undefined): Famille | null {
 
 function Arrivee({ course }: { course: CourseRow }) {
   if (!course.arrivee_definitive || !course.ordre_arrivee) {
-    return <span className="badge">{course.statut === "PROGRAMMEE" ? "À venir" : (course.statut ?? "—")}</span>;
+    const ton = course.statut === "ROUGE_AUX_PARTANTS" ? "gold" : course.statut === "PROGRAMMEE" ? "" : "blue";
+    return <span className={ton ? `badge ${ton}` : "badge"}>{formatStatutCourse(course.statut)}</span>;
   }
   return (
     <span className="arrivee">
@@ -142,11 +143,12 @@ export default async function CoursesPage({
                   <th className="num">Distance</th>
                   <th className="num">Partants</th>
                   <th>Arrivée</th>
+                  <th aria-hidden="true"></th>
                 </tr>
               </thead>
               <tbody>
                 {affichees.map((course) => (
-                  <tr key={course.id}>
+                  <tr key={course.id} className="ligne-lien">
                     <td className="nowrap small">
                       {new Intl.DateTimeFormat("fr-FR", {
                         timeZone: "UTC",
@@ -162,7 +164,7 @@ export default async function CoursesPage({
                       </span>
                     </td>
                     <td>
-                      <Link href={`/courses/${course.id}`}>
+                      <Link href={`/courses/${course.id}`} className="etiree">
                         {course.num_course ? `C${course.num_course} · ` : ""}
                         {course.libelle}
                       </Link>
@@ -172,6 +174,9 @@ export default async function CoursesPage({
                     <td className="num">{course.nb_declares_partants ?? "—"}</td>
                     <td>
                       <Arrivee course={course} />
+                    </td>
+                    <td className="chev-cell" aria-hidden="true">
+                      <span className="chev">›</span>
                     </td>
                   </tr>
                 ))}
